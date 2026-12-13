@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia';
 import { supabase } from '../lib/supabase.ts';
-import { findOrCreateBusiness } from '../modules/business/service.ts';
+import { findOrCreateBusiness } from '../modules/business/business.service.ts';
 import { HttpError } from '../utils/http-error.ts';
 
 /**

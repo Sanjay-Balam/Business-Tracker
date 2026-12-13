@@ -1,26 +1,10 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { Text } from '@/components/Text';
-import { colors, fonts, radius, shadow, space } from '@/theme';
-
-/** Two small preview cards floating over the hero, hinting at what the app does. */
-function PreviewCard({ icon, title, detail, style }: { icon: 'cube-outline' | 'trending-up'; title: string; detail: string; style: object }) {
-  return (
-    <View style={[styles.preview, style]}>
-      <View style={styles.previewIcon}>
-        <Ionicons name={icon} size={16} color={colors.primary} />
-      </View>
-      <View>
-        <Text style={styles.previewTitle}>{title}</Text>
-        <Text variant="caption">{detail}</Text>
-      </View>
-    </View>
-  );
-}
+import { colors, space } from '@/theme';
 
 export default function Welcome() {
   return (
@@ -32,8 +16,6 @@ export default function Welcome() {
               <MaterialCommunityIcons name="cupcake" size={84} color={colors.caramel} />
             </View>
           </View>
-          <PreviewCard icon="cube-outline" title="Biscoff Cheesecake" detail="12 in stock" style={styles.previewLeft} />
-          <PreviewCard icon="trending-up" title="Sold today" detail="₹4,250 · 17 items" style={styles.previewRight} />
         </SafeAreaView>
       </View>
 
@@ -84,28 +66,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  preview: {
-    position: 'absolute',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    ...shadow,
-  },
-  previewLeft: { left: space(5), bottom: '22%' },
-  previewRight: { right: space(5), top: '24%' },
-  previewIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  previewTitle: { fontFamily: fonts.semibold, fontSize: 13, color: colors.text },
   body: { padding: space(6), gap: space(6) },
   copy: { gap: space(2) },
   kicker: { letterSpacing: 2 },

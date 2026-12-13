@@ -1,17 +1,10 @@
-import type { CategoryInput, Category as CategoryDto } from '@bt/shared';
-import type { Category } from '../../../generated/prisma/client.ts';
+import type { CategoryInput } from '@bt/shared';
 import { prisma } from '../../lib/prisma.ts';
-import { imageUrl, replaceImage } from '../../lib/storage.ts';
+import { replaceImage } from '../../lib/storage.ts';
 import { HttpError, notFound } from '../../utils/http-error.ts';
 import { nameKey } from '../../utils/name-key.ts';
-import { lockBusiness } from '../business/service.ts';
-
-export const toCategory = (c: Category): CategoryDto => ({
-  id: c.id,
-  name: c.name,
-  imageUrl: imageUrl(c.imagePath),
-  createdAt: c.createdAt.toISOString(),
-});
+import { lockBusiness } from '../business/business.service.ts';
+import { toCategory } from './categories.mapper.ts';
 
 export async function listCategories(businessId: string) {
   const rows = await prisma.category.findMany({

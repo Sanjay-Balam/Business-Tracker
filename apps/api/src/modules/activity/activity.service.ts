@@ -1,18 +1,7 @@
-import type { Movement, MovementPage, SalesDay } from '@bt/shared';
-import type { Item, StockMovement } from '../../../generated/prisma/client.ts';
+import type { MovementPage, SalesDay } from '@bt/shared';
 import { prisma } from '../../lib/prisma.ts';
-import { imageUrl } from '../../lib/storage.ts';
-import type { MovementsQuery, SalesQuery } from './model.ts';
-
-export const toMovement = (m: StockMovement & { item: Pick<Item, 'id' | 'name' | 'imagePath'> }): Movement => ({
-  id: m.id,
-  type: m.type,
-  quantity: m.quantity,
-  unitPrice: m.unitPrice?.toNumber() ?? null,
-  stockAfter: m.stockAfter,
-  createdAt: m.createdAt.toISOString(),
-  item: { id: m.item.id, name: m.item.name, imageUrl: imageUrl(m.item.imagePath) },
-});
+import { toMovement } from './activity.mapper.ts';
+import type { MovementsQuery, SalesQuery } from './activity.schema.ts';
 
 /** Stock history, newest first, one page at a time. Archived items are included so history is kept. */
 export async function listMovements(businessId: string, query: MovementsQuery): Promise<MovementPage> {

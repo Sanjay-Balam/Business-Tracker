@@ -2,9 +2,15 @@ import { categoryInputSchema } from '@bt/shared';
 import { Elysia } from 'elysia';
 import { auth } from '../../plugins/auth.ts';
 import { idParams, imageBody } from '../../utils/validation.ts';
-import { archiveCategory, createCategory, listCategories, renameCategory, setCategoryImage } from './service.ts';
+import {
+  archiveCategory,
+  createCategory,
+  listCategories,
+  renameCategory,
+  setCategoryImage,
+} from './categories.service.ts';
 
-export const categoriesModule = new Elysia({ name: 'module:categories' })
+export const categoriesRoutes = new Elysia({ name: 'routes:categories' })
   .use(auth)
   .get('/categories', ({ business }) => listCategories(business.id))
   .post(

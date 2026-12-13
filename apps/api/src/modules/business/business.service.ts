@@ -1,18 +1,9 @@
-import { businessProfileSchema, type Business as BusinessDto, type BusinessProfileInput } from '@bt/shared';
+import { businessProfileSchema, type BusinessProfileInput } from '@bt/shared';
 import type { Business } from '../../../generated/prisma/client.ts';
 import { prisma, type Tx } from '../../lib/prisma.ts';
-import { imageUrl, replaceImage } from '../../lib/storage.ts';
+import { replaceImage } from '../../lib/storage.ts';
 import { HttpError, notFound } from '../../utils/http-error.ts';
-
-export const toBusiness = (b: Business): BusinessDto => ({
-  id: b.id,
-  name: b.name,
-  phone: b.phone,
-  email: b.email,
-  logoUrl: imageUrl(b.logoPath),
-  currency: b.currency,
-  limits: { maxCategories: b.maxCategories, maxItemsPerCategory: b.maxItemsPerCategory },
-});
+import { toBusiness } from './business.mapper.ts';
 
 type Claims = { sub: string; email?: string; user_metadata?: Record<string, unknown> };
 

@@ -2,10 +2,11 @@ import { businessProfileSchema } from '@bt/shared';
 import { Elysia } from 'elysia';
 import { auth } from '../../plugins/auth.ts';
 import { imageBody } from '../../utils/validation.ts';
-import { setLogo, toBusiness, updateProfile } from './service.ts';
+import { toBusiness } from './business.mapper.ts';
+import { setLogo, updateProfile } from './business.service.ts';
 
 /** The signed-in owner's business profile: /me */
-export const businessModule = new Elysia({ name: 'module:business' })
+export const businessRoutes = new Elysia({ name: 'routes:business' })
   .use(auth)
   .get('/me', ({ business }) => toBusiness(business))
   .patch('/me', ({ business, body }) => updateProfile(business, body), { body: businessProfileSchema })

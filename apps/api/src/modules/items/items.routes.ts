@@ -2,9 +2,9 @@ import { itemInputSchema, itemUpdateSchema, stockChangeSchema } from '@bt/shared
 import { Elysia } from 'elysia';
 import { auth } from '../../plugins/auth.ts';
 import { idParams, imageBody } from '../../utils/validation.ts';
-import { archiveItem, changeStock, createItem, listItems, setItemImage, updateItem } from './service.ts';
+import { archiveItem, changeStock, createItem, listItems, setItemImage, updateItem } from './items.service.ts';
 
-export const itemsModule = new Elysia({ name: 'module:items' })
+export const itemsRoutes = new Elysia({ name: 'routes:items' })
   .use(auth)
   .get('/items', ({ business }) => listItems(business.id))
   .post(

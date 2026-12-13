@@ -52,7 +52,8 @@ function RootStack({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="forgot-password" />
       </Stack.Protected>
 
-      <Stack.Protected guard={signedIn}>
+      {/* Signed out and the app opens at "/" (Home): go to Welcome, not whichever auth screen the router finds first. */}
+      <Stack.Protected guard={signedIn} redirectTo="/welcome">
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="category/[id]" />
         <Stack.Screen name="item/[id]" />

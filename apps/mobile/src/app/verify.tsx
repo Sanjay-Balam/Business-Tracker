@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
@@ -25,9 +25,17 @@ const passwordSchema = z
   })
   .refine((d) => d.password === d.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match' });
 
+type VerifyParams = { email: string; type: 'signup' | 'recovery'; logoUri?: string };
+
 /** Enter the emailed code. type=signup confirms a new account; type=recovery resets the password. */
 export default function Verify() {
-  const { email, type, logoUri } = useLocalSearchParams<{ email: string; type: 'signup' | 'recovery'; logoUri?: string }>();
+  const params = useLocalSearchParams<VerifyParams>();
+  // Opened without an email (a bare link, or a stale screen restored by the router): there is no code to check.
+  if (!params.email) return <Redirect href="/welcome" />;
+  return <VerifyForm {...params} />;
+}
+
+function VerifyForm({ email, type, logoUri }: VerifyParams) {
   const { setHold } = useAuth();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string>();

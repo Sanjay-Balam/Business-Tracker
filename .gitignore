@@ -30,3 +30,6 @@ expo-env.d.ts
 .metro-health-check*
 apps/mobile/ios/
 apps/mobile/android/
+
+# Expo recreates this on every `expo start`; the rules above already cover it
+apps/mobile/.gitignore

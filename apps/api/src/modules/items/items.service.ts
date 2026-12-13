@@ -1,21 +1,10 @@
-import type { ItemInput, ItemUpdateInput, Item as ItemDto, StockChangeInput } from '@bt/shared';
-import type { Item } from '../../../generated/prisma/client.ts';
+import type { ItemInput, ItemUpdateInput, StockChangeInput } from '@bt/shared';
 import { prisma, type Tx } from '../../lib/prisma.ts';
-import { imageUrl, replaceImage } from '../../lib/storage.ts';
+import { replaceImage } from '../../lib/storage.ts';
 import { HttpError, notFound } from '../../utils/http-error.ts';
 import { nameKey } from '../../utils/name-key.ts';
-import { lockBusiness } from '../business/service.ts';
-
-export const toItem = (i: Item): ItemDto => ({
-  id: i.id,
-  categoryId: i.categoryId,
-  name: i.name,
-  imageUrl: imageUrl(i.imagePath),
-  price: i.price.toNumber(),
-  stock: i.stock,
-  lowStockThreshold: i.lowStockThreshold,
-  createdAt: i.createdAt.toISOString(),
-});
+import { lockBusiness } from '../business/business.service.ts';
+import { toItem } from './items.mapper.ts';
 
 /** Call with the business row already locked (lockBusiness), so the count cannot change underneath. */
 async function assertCategoryHasRoom(tx: Tx, businessId: string, categoryId: string, max: number) {
