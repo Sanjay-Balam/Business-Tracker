@@ -6,7 +6,11 @@ import type { MovementsQuery, SalesQuery } from './activity.schema.ts';
 /** Stock history, newest first, one page at a time. Archived items are included so history is kept. */
 export async function listMovements(businessId: string, query: MovementsQuery): Promise<MovementPage> {
   const rows = await prisma.stockMovement.findMany({
-    where: { businessId, ...(query.itemId ? { itemId: query.itemId } : {}) },
+    where: {
+      businessId,
+      ...(query.itemId ? { itemId: query.itemId } : {}),
+      createdAt: { gte: query.from ? new Date(query.from) : undefined, lt: query.to ? new Date(query.to) : undefined },
+    },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: query.limit + 1,
     ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
@@ -20,14 +24,19 @@ export async function listMovements(businessId: string, query: MovementsQuery): 
 }
 
 /**
- * Units and revenue per day for the last `days` days (today included), in the caller's time zone.
- * Days without sales come back as zeros, so the chart always has `days` bars.
+ * Units and revenue per day, in the caller's time zone: for `from`..`to` when given,
+ * otherwise for the last `days` days (today included).
+ * Days without sales come back as zeros, so the chart has one bar per day.
  */
-export function salesByDay(businessId: string, { days, tz }: SalesQuery) {
+export function salesByDay(businessId: string, { days, from, to, tz }: SalesQuery) {
   return prisma.$queryRaw<SalesDay[]>`
     WITH days AS (
-      SELECT (now() AT TIME ZONE ${tz})::date - g AS day
-      FROM generate_series(0, ${days}::int - 1) AS g
+      SELECT g::date AS day
+      FROM generate_series(
+        COALESCE(${from ?? null}::date, (now() AT TIME ZONE ${tz})::date - (${days}::int - 1)),
+        COALESCE(${to ?? null}::date, (now() AT TIME ZONE ${tz})::date),
+        interval '1 day'
+      ) AS g
     )
     SELECT to_char(days.day, 'YYYY-MM-DD') AS day,
            COALESCE(SUM(-m.quantity), 0)::int AS units,

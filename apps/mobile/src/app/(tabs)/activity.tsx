@@ -1,20 +1,27 @@
 import type { Movement } from '@bt/shared';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadError } from '@/components/LoadError';
 import { MovementRow } from '@/components/MovementRow';
+import { RangeFilter } from '@/components/RangeFilter';
 import { SalesChart } from '@/components/SalesChart';
 import { Text } from '@/components/Text';
-import { dayLabel, money } from '@/lib/format';
+import { errorMessage } from '@/lib/api';
+import { addDays } from 'date-fns';
+import { type DateRange, presetRange, rangeLabel, toBars } from '@/lib/date-range';
+import { dayKey, dayLabel, money } from '@/lib/format';
 import { useMe, useMovements, useRefresh, useSales } from '@/lib/queries';
 import { colors, radius, shadow, space } from '@/theme';
 
 export default function Activity() {
   const me = useMe();
-  const sales = useSales(7);
-  const movements = useMovements();
+  const [picked, setPicked] = useState<DateRange>(() => presetRange('week'));
+  // Presets are recomputed each render so "Today" and "This week" move on after midnight.
+  const range = picked.preset === 'custom' ? picked : presetRange(picked.preset);
+  const sales = useSales({ from: dayKey(range.from), to: dayKey(range.to) });
+  const movements = useMovements({ from: range.from.toISOString(), to: addDays(range.to, 1).toISOString() });
   const refresh = useRefresh(sales, movements);
   const currency = me.data?.currency;
 
@@ -27,20 +34,35 @@ export default function Activity() {
     return [...groups].map(([title, data]) => ({ title, data }));
   }, [movements.data]);
 
-  const today = sales.data?.at(-1);
+  const totals = sales.data?.reduce((t, d) => ({ revenue: t.revenue + d.revenue, units: t.units + d.units }), {
+    revenue: 0,
+    units: 0,
+  });
+  const bars = useMemo(() => (sales.data ? toBars(sales.data) : undefined), [sales.data]);
 
   const header = (
     <View style={styles.header}>
       <Text variant="display">Activity</Text>
+      <RangeFilter value={range} onChange={setPicked} />
       <View style={styles.card}>
         <View style={styles.cardTop}>
-          <View>
-            <Text variant="label">Today</Text>
-            <Text variant="title">{money(today?.revenue ?? 0, currency)}</Text>
+          <View style={styles.cardTitle}>
+            <Text variant="label" numberOfLines={1}>
+              {rangeLabel(range)}
+            </Text>
+            <Text variant="title">{money(totals?.revenue ?? 0, currency)}</Text>
           </View>
-          <Text variant="label">{today?.units ?? 0} sold</Text>
+          <Text variant="label">{totals?.units ?? 0} sold</Text>
         </View>
-        {sales.data ? <SalesChart days={sales.data} currency={currency} /> : <ActivityIndicator color={colors.primary} />}
+        {sales.isError ? (
+          <Text variant="caption" color={colors.danger}>
+            {errorMessage(sales.error)}
+          </Text>
+        ) : !bars ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : bars.length > 1 ? (
+          <SalesChart bars={bars} currency={currency} />
+        ) : null}
       </View>
     </View>
   );
@@ -70,7 +92,11 @@ export default function Activity() {
           movements.isPending ? (
             <ActivityIndicator color={colors.primary} />
           ) : (
-            <EmptyState icon="receipt-outline" title="No activity yet" message="Sales, restocks and stock corrections will show up here." />
+            <EmptyState
+              icon="receipt-outline"
+              title="Nothing in these dates"
+              message="Sales, restocks and stock corrections in this period will show up here."
+            />
           )
         }
         ListFooterComponent={movements.isFetchingNextPage ? <ActivityIndicator color={colors.primary} /> : undefined}
@@ -92,6 +118,7 @@ const styles = StyleSheet.create({
   content: { padding: space(5), paddingBottom: space(10) },
   header: { gap: space(4), marginBottom: space(2) },
   card: { padding: space(5), gap: space(4), borderRadius: radius.xl, backgroundColor: colors.card, ...shadow },
-  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: space(3) },
+  cardTitle: { flex: 1 },
   section: { marginTop: space(4), marginBottom: space(1) },
 });

@@ -1,4 +1,6 @@
 import type { Item } from '@bt/shared';
+import { format, isToday, isYesterday, parseISO } from 'date-fns';
+import { enIN } from 'date-fns/locale';
 
 export function money(amount: number, currency = 'INR') {
   return new Intl.NumberFormat('en-IN', {
@@ -22,26 +24,22 @@ export const greeting = (now = new Date()) => {
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 };
 
-const pad = (n: number) => String(n).padStart(2, '0');
 /** YYYY-MM-DD in the phone's time zone (matches the API's /sales days). */
-export const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const dayKey = (d: Date) => format(d, 'yyyy-MM-dd');
 
+/** "Today", "Yesterday" or "Sat, 12 Dec". */
 export function dayLabel(iso: string) {
-  const d = new Date(iso);
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(today.getDate() - 1);
-  if (dayKey(d) === dayKey(today)) return 'Today';
-  if (dayKey(d) === dayKey(yesterday)) return 'Yesterday';
-  return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  const d = parseISO(iso);
+  if (isToday(d)) return 'Today';
+  if (isYesterday(d)) return 'Yesterday';
+  return format(d, 'EEE, d MMM', { locale: enIN });
 }
 
-export const timeOfDay = (iso: string) =>
-  new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+/** "6:32 pm" */
+export const timeOfDay = (iso: string) => format(parseISO(iso), 'h:mm aaa', { locale: enIN });
 
 /** "2026-12-03" → "Thu" */
-export const weekdayShort = (ymd: string) =>
-  new Date(`${ymd}T12:00:00`).toLocaleDateString('en-IN', { weekday: 'short' });
+export const weekdayShort = (ymd: string) => format(parseISO(ymd), 'EEE', { locale: enIN });
 
 export const initials = (name: string) =>
   name

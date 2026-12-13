@@ -23,7 +23,7 @@ export default function ItemDetail() {
   const me = useMe();
   const items = useItems();
   const categories = useCategories();
-  const history = useMovements(id);
+  const history = useMovements({ itemId: id });
   const remove = useDeleteItem();
 
   if (items.isPending) {

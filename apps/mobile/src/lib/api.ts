@@ -11,6 +11,7 @@ import type {
   SalesDay,
   StockChangeInput,
 } from '@bt/shared';
+import { File } from 'expo-file-system';
 import { supabase } from './supabase';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
@@ -35,7 +36,8 @@ async function send<T>(method: string, path: string, body?: BodyInit, json = tru
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, { method, headers, body });
-  } catch {
+  } catch (error) {
+    if (__DEV__) console.warn(`${method} ${path} failed:`, error); // the friendly message below hides the real cause
     throw new ApiError(0, "Can't reach the server. Check your internet connection.", 'network');
   }
   const payload = (await res.json().catch(() => null)) as (T & ApiErrorBody) | null;
@@ -49,8 +51,8 @@ const request = <T>(method: string, path: string, body?: unknown) =>
 /** Uploads a local image file (already resized on the phone) as multipart form data. */
 function uploadImage<T>(path: string, uri: string) {
   const form = new FormData();
-  // React Native's FormData accepts this { uri, name, type } shape for files.
-  form.append('file', { uri, name: 'image.jpg', type: 'image/jpeg' } as unknown as Blob);
+
+  form.append('file', new File(uri));
   return send<T>('PUT', path, form, false);
 }
 
@@ -74,15 +76,16 @@ export const api = {
   uploadItemImage: (id: string, uri: string) => uploadImage<Item>(`/items/${id}/image`, uri),
   changeStock: (id: string, input: StockChangeInput) => request<Item>('POST', `/items/${id}/stock`, input),
 
-  movements: (params: { itemId?: string; cursor?: string; limit?: number }) => {
-    const query = new URLSearchParams(
-      Object.entries(params).flatMap(([k, v]) => (v === undefined ? [] : [[k, String(v)]])),
-    );
-    return request<MovementPage>('GET', `/movements?${query}`);
-  },
-  sales: (days: number) =>
-    request<SalesDay[]>('GET', `/sales?days=${days}&tz=${encodeURIComponent(timeZone)}`),
+  movements: (params: { itemId?: string; from?: string; to?: string; cursor?: string; limit?: number }) =>
+    request<MovementPage>('GET', `/movements?${toQuery(params)}`),
+  /** Either the last `days` days, or the calendar days `from`..`to` (YYYY-MM-DD, both included). */
+  sales: (params: { days: number } | { from: string; to: string }) =>
+    request<SalesDay[]>('GET', `/sales?${toQuery({ ...params, tz: timeZone })}`),
 };
+
+function toQuery(params: Record<string, string | number | undefined>) {
+  return new URLSearchParams(Object.entries(params).flatMap(([k, v]) => (v === undefined ? [] : [[k, String(v)]])));
+}
 
 export const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : 'Something went wrong. Please try again.';

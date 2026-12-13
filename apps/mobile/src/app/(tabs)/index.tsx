@@ -21,7 +21,7 @@ export default function Home() {
   const me = useMe();
   const categories = useCategories();
   const items = useItems();
-  const sales = useSales(7);
+  const sales = useSales({ days: 7 });
   const refresh = useRefresh(me, categories, items, sales);
 
   const [categoryId, setCategoryId] = useState<string | null>(null);

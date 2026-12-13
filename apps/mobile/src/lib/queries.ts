@@ -14,23 +14,27 @@ export function useRefresh(...queries: { refetch: () => Promise<unknown> }[]) {
   return { refreshing, onRefresh };
 }
 
+export type SalesParams = Parameters<typeof api.sales>[0];
+/** `from`/`to` are ISO instants: the start of the first day and the start of the day after the last. */
+export type MovementFilter = { itemId?: string; from?: string; to?: string };
+
 export const keys = {
   me: ['me'] as const,
   categories: ['categories'] as const,
   items: ['items'] as const,
-  movements: (itemId?: string) => ['movements', itemId ?? 'all'] as const,
-  sales: (days: number) => ['sales', days] as const,
+  movements: (filter: MovementFilter) => ['movements', filter] as const,
+  sales: (params: SalesParams) => ['sales', params] as const,
 };
 
 export const useMe = () => useQuery({ queryKey: keys.me, queryFn: api.me });
 export const useCategories = () => useQuery({ queryKey: keys.categories, queryFn: api.categories });
 export const useItems = () => useQuery({ queryKey: keys.items, queryFn: api.items });
-export const useSales = (days = 7) => useQuery({ queryKey: keys.sales(days), queryFn: () => api.sales(days) });
+export const useSales = (params: SalesParams) => useQuery({ queryKey: keys.sales(params), queryFn: () => api.sales(params) });
 
-export const useMovements = (itemId?: string) =>
+export const useMovements = (filter: MovementFilter = {}) =>
   useInfiniteQuery({
-    queryKey: keys.movements(itemId),
-    queryFn: ({ pageParam }) => api.movements({ itemId, cursor: pageParam }),
+    queryKey: keys.movements(filter),
+    queryFn: ({ pageParam }) => api.movements({ ...filter, cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });

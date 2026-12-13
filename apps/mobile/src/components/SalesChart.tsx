@@ -1,56 +1,50 @@
-import type { SalesDay } from '@bt/shared';
 import { StyleSheet, View } from 'react-native';
-import { money, weekdayShort } from '@/lib/format';
+import type { Bar } from '@/lib/date-range';
+import { money } from '@/lib/format';
 import { colors, fonts, radius } from '@/theme';
 import { Text } from './Text';
 
 const BAR_HEIGHT = 120;
 
-/** One bar per day; today (the last day) is highlighted. */
-export function SalesChart({ days, currency }: { days: SalesDay[]; currency?: string }) {
-  const max = Math.max(...days.map((d) => d.revenue), 1);
-  const total = days.reduce((sum, d) => sum + d.revenue, 0);
+/** Revenue bars (days or months); the current day or month is highlighted. */
+export function SalesChart({ bars, currency }: { bars: Bar[]; currency?: string }) {
+  const max = Math.max(...bars.map((b) => b.revenue), 1);
+  const dense = bars.length > 12;
   return (
     <View
-      style={styles.wrap}
+      style={[styles.bars, { gap: dense ? 3 : 8 }]}
       accessible
-      accessibilityLabel={`Sales over the last ${days.length} days: ${days
-        .map((d) => `${weekdayShort(d.day)} ${money(d.revenue, currency)}`)
-        .join(', ')}`}
+      accessibilityLabel={`Sales: ${bars.map((b) => `${b.label || b.key} ${money(b.revenue, currency)}`).join(', ')}`}
     >
-      <View style={styles.bars}>
-        {days.map((d, i) => {
-          const today = i === days.length - 1;
-          return (
-            <View key={d.day} style={styles.col}>
-              <View style={styles.track}>
-                <View
-                  style={[
-                    styles.bar,
-                    { height: Math.max(4, (d.revenue / max) * BAR_HEIGHT) },
-                    { backgroundColor: today ? colors.primary : d.revenue ? colors.caramel : colors.muted },
-                  ]}
-                />
-              </View>
-              <Text style={[styles.day, today && styles.today]}>{today ? 'Today' : weekdayShort(d.day)}</Text>
-            </View>
-          );
-        })}
-      </View>
-      <Text variant="caption">
-        {days.length}-day total: <Text style={styles.total}>{money(total, currency)}</Text>
-      </Text>
+      {bars.map((b) => (
+        <View key={b.key} style={styles.col}>
+          <View style={styles.track}>
+            <View
+              style={[
+                styles.bar,
+                dense && styles.barDense,
+                { height: Math.max(4, (b.revenue / max) * BAR_HEIGHT) },
+                { backgroundColor: b.current ? colors.primary : b.revenue ? colors.caramel : colors.muted },
+              ]}
+            />
+          </View>
+          <Text numberOfLines={1} style={[styles.label, b.current && styles.current]}>
+            {b.label}
+          </Text>
+        </View>
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 12 },
-  bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  bars: { flexDirection: 'row', alignItems: 'flex-end' },
   col: { flex: 1, alignItems: 'center', gap: 6 },
   track: { height: BAR_HEIGHT, justifyContent: 'flex-end', width: '100%' },
   bar: { width: '100%', borderRadius: radius.sm },
-  day: { fontFamily: fonts.medium, fontSize: 11, color: colors.textMuted },
-  today: { color: colors.primary, fontFamily: fonts.bold },
-  total: { fontFamily: fonts.semibold, color: colors.text },
+  barDense: { borderRadius: 3 },
+  // Wider than a thin column on purpose: labels are thinned out, so they may overflow into empty neighbours.
+  // Fixed height so columns with a blank label line up with labelled ones.
+  label: { width: 44, height: 16, lineHeight: 16, textAlign: 'center', fontFamily: fonts.medium, fontSize: 11, color: colors.textMuted },
+  current: { color: colors.primary, fontFamily: fonts.bold },
 });
