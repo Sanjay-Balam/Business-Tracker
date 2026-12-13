@@ -1,0 +1,3 @@
+[install]
+# Metro (Expo's bundler) resolves packages from a flat node_modules
+linker = "hoisted"

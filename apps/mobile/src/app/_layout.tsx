@@ -1,0 +1,75 @@
+import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
+import { PlayfairDisplay_600SemiBold, PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { AuthProvider, useAuth } from '@/lib/auth';
+import { queryClient } from '@/lib/query-client';
+import { colors } from '@/theme';
+
+void SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    PlayfairDisplay_600SemiBold,
+    PlayfairDisplay_700Bold,
+    DMSans_400Regular,
+    DMSans_500Medium,
+    DMSans_600SemiBold,
+    DMSans_700Bold,
+  });
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <StatusBar style="dark" />
+        {/* If fonts fail to load, carry on with system fonts rather than a stuck splash screen. */}
+        <RootStack fontsReady={fontsLoaded || !!fontError} />
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}
+
+function RootStack({ fontsReady }: { fontsReady: boolean }) {
+  const { ready, signedIn } = useAuth();
+  const loaded = fontsReady && ready;
+
+  useEffect(() => {
+    if (loaded) void SplashScreen.hideAsync();
+  }, [loaded]);
+
+  if (!loaded) return null;
+
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="welcome" />
+        <Stack.Screen name="sign-in" />
+        <Stack.Screen name="sign-up" />
+        <Stack.Screen name="verify" />
+        <Stack.Screen name="forgot-password" />
+      </Stack.Protected>
+
+      <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="category/[id]" />
+        <Stack.Screen name="item/[id]" />
+        <Stack.Screen name="category-form" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="item-form" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="profile-edit" options={{ presentation: 'modal' }} />
+        <Stack.Screen
+          name="stock"
+          options={{
+            presentation: 'formSheet',
+            sheetAllowedDetents: 'fitToContents',
+            sheetGrabberVisible: true,
+            sheetCornerRadius: 28,
+            contentStyle: { backgroundColor: colors.surface },
+          }}
+        />
+      </Stack.Protected>
+    </Stack>
+  );
+}

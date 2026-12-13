@@ -1,0 +1,32 @@
+node_modules/
+.turbo/
+dist/
+*.tsbuildinfo
+.DS_Store
+*.orig.*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+
+# generated
+apps/api/generated/
+
+# mobile (Expo)
+.expo/
+web-build/
+expo-env.d.ts
+.kotlin/
+.metro-health-check*
+apps/mobile/ios/
+apps/mobile/android/

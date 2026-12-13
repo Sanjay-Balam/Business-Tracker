@@ -1,0 +1,105 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../../generated/prisma"
+  runtime         = "bun"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// One per owner account. Caps live here so they can be raised per business without a release.
+model Business {
+  id                  String   @id @default(uuid()) @db.Uuid
+  /// Supabase auth user id (auth.users.id). Not a foreign key: Prisma does not manage Supabase's auth schema.
+  ownerId             String   @unique @map("owner_id") @db.Uuid
+  name                String
+  phone               String
+  email               String
+  logoPath            String?  @map("logo_path")
+  currency            String   @default("INR")
+  maxCategories       Int      @default(20) @map("max_categories")
+  maxItemsPerCategory Int      @default(50) @map("max_items_per_category")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  categories Category[]
+  items      Item[]
+  movements  StockMovement[]
+
+  @@map("businesses")
+}
+
+model Category {
+  id         String    @id @default(uuid()) @db.Uuid
+  businessId String    @map("business_id") @db.Uuid
+  name       String
+  /// lower(trim(name)): makes names unique regardless of letter case
+  nameKey    String    @map("name_key")
+  imagePath  String?   @map("image_path")
+  /// "Deleted" categories are archived so past sales keep their history
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  items    Item[]
+
+  @@unique([id, businessId])
+  @@unique([businessId, nameKey], map: "categories_active_name_key", where: raw("archived_at IS NULL"))
+  @@index([businessId])
+  @@map("categories")
+}
+
+model Item {
+  id                String    @id @default(uuid()) @db.Uuid
+  businessId        String    @map("business_id") @db.Uuid
+  categoryId        String    @map("category_id") @db.Uuid
+  name              String
+  nameKey           String    @map("name_key")
+  imagePath         String?   @map("image_path")
+  /// Selling price in the business currency, e.g. 250.50 (exact decimal, not float)
+  price             Decimal   @db.Decimal(10, 2)
+  /// CHECK (stock >= 0) is added in the init migration
+  stock             Int       @default(0)
+  lowStockThreshold Int       @default(5) @map("low_stock_threshold")
+  archivedAt        DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  business  Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  /// Composite key: an item can only point at a category of its own business
+  category  Category        @relation(fields: [categoryId, businessId], references: [id, businessId], onDelete: Cascade)
+  movements StockMovement[]
+
+  @@unique([categoryId, nameKey], map: "items_active_name_key", where: raw("archived_at IS NULL"))
+  @@index([businessId, categoryId])
+  @@map("items")
+}
+
+enum MovementType {
+  sale
+  restock
+  adjustment
+
+  @@map("movement_type")
+}
+
+/// Ledger of every stock change. Written only together with the item update, in one transaction.
+model StockMovement {
+  id             String       @id @default(uuid()) @db.Uuid
+  businessId     String       @map("business_id") @db.Uuid
+  itemId         String       @map("item_id") @db.Uuid
+  type           MovementType
+  /// Signed change: negative for sales
+  quantity       Int
+  /// Price at the time of sale, so later price edits do not rewrite history
+  unitPrice      Decimal?     @map("unit_price") @db.Decimal(10, 2)
+  stockAfter     Int          @map("stock_after")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  item     Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([itemId, createdAt(sort: Desc)])
+  @@map("stock_movements")
+}
