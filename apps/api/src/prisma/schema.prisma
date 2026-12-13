@@ -9,20 +9,30 @@ datasource db {
   provider = "postgresql"
 }
 
+
+model User {
+  id        String   @id @db.Uuid
+  email     String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  business Business?
+
+  @@map("users")
+}
+
 /// One per owner account. Caps live here so they can be raised per business without a release.
 model Business {
   id                  String   @id @default(uuid()) @db.Uuid
-  /// Supabase auth user id (auth.users.id). Not a foreign key: Prisma does not manage Supabase's auth schema.
   ownerId             String   @unique @map("owner_id") @db.Uuid
   name                String
   phone               String
-  email               String
   logoPath            String?  @map("logo_path")
   currency            String   @default("INR")
   maxCategories       Int      @default(20) @map("max_categories")
   maxItemsPerCategory Int      @default(50) @map("max_items_per_category")
   createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
+  owner      User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   categories Category[]
   items      Item[]
   movements  StockMovement[]

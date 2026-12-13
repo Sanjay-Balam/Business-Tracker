@@ -12,27 +12,31 @@ type Claims = { sub: string; email?: string; user_metadata?: Record<string, unkn
  * so it is created from the details given at sign-up (stored as Supabase user metadata).
  */
 export async function findOrCreateBusiness({ sub: ownerId, email, user_metadata: meta }: Claims) {
-  const existing = await prisma.business.findUnique({ where: { ownerId } });
+  const existing = await prisma.business.findUnique({ where: { ownerId }, include: { owner: true } });
   if (existing) return existing;
 
   const profile = businessProfileSchema.safeParse({ name: meta?.business_name, phone: meta?.phone });
   if (!profile.success || !email) {
     throw new HttpError(409, 'This account has no business profile. Please sign up again.', 'no_business');
   }
-  return prisma.business.upsert({
-    where: { ownerId },
-    update: {},
-    create: { ownerId, email, ...profile.data },
-  });
+  // Two plain upserts (no nested write, no include) so Prisma runs each as one atomic
+  // INSERT ... ON CONFLICT: the app's first screen sends several requests at once.
+  const owner = await prisma.user.upsert({ where: { id: ownerId }, update: {}, create: { id: ownerId, email } });
+  const business = await prisma.business.upsert({ where: { ownerId }, update: {}, create: { ownerId, ...profile.data } });
+  return { ...business, owner };
 }
 
 export async function updateProfile(business: Business, input: BusinessProfileInput) {
-  return toBusiness(await prisma.business.update({ where: { id: business.id }, data: input }));
+  return toBusiness(
+    await prisma.business.update({ where: { id: business.id }, data: input, include: { owner: true } }),
+  );
 }
 
 export function setLogo(business: Business, file: File) {
   return replaceImage(business.id, file, business.logoPath, async (logoPath) =>
-    toBusiness(await prisma.business.update({ where: { id: business.id }, data: { logoPath } })),
+    toBusiness(
+      await prisma.business.update({ where: { id: business.id }, data: { logoPath }, include: { owner: true } }),
+    ),
   );
 }
 

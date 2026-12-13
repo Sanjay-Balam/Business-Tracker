@@ -41,7 +41,7 @@ describe.skipIf(!enabled)('API flow against Supabase', () => {
 
   afterAll(async () => {
     for (const u of users) {
-      await db.business.deleteMany({ where: { ownerId: u.id } });
+      await db.user.deleteMany({ where: { id: u.id } }); // cascades to the business and its data
       await admin.auth.admin.deleteUser(u.id);
     }
     await db.$disconnect();
