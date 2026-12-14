@@ -1,0 +1,11 @@
+# Runs on the VPS, next to a .env file (copy .env.example). Start or update with:
+#   docker compose pull && docker compose up -d
+# The API listens only on the VPS itself (127.0.0.1); the VPS's existing Caddy serves it on your domain with HTTPS.
+services:
+  api:
+    image: sanjay0701/salesbook-api:latest
+    container_name: salesbook-api
+    env_file: .env
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8100}:3000"

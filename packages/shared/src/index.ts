@@ -19,6 +19,13 @@ export const businessProfileSchema = z.object({
 });
 export type BusinessProfileInput = z.infer<typeof businessProfileSchema>;
 
+/** PATCH /me: any profile field, and the business's settings. */
+export const businessUpdateSchema = businessProfileSchema.partial().extend({
+  /** Print a receipt on the Bluetooth printer after every bill. */
+  printReceipts: z.boolean().optional(),
+});
+export type BusinessUpdateInput = z.infer<typeof businessUpdateSchema>;
+
 export const signUpSchema = businessProfileSchema
   .extend({
     email: z.email('Enter a valid email'),
@@ -63,6 +70,30 @@ export const stockChangeSchema = z
   });
 export type StockChangeInput = z.infer<typeof stockChangeSchema>;
 
+/** Partial = part UPI, the rest cash. */
+export const PAYMENT_METHODS = ['cash', 'upi', 'partial'] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+/** One checkout: several items sold together, paid once. Prices come from the server, never the phone. */
+export const billInputSchema = z.object({
+  lines: z
+    .array(z.object({ itemId: z.uuid(), quantity: z.number().int().min(1).max(100_000) }))
+    .min(1, 'Add at least one item')
+    .max(50, 'A bill can hold up to 50 items')
+    .refine((lines) => new Set(lines.map((l) => l.itemId)).size === lines.length, 'Each item can appear only once'),
+  payment: z
+    .object({
+      method: z.enum(PAYMENT_METHODS),
+      /** Partial only: the amount paid by UPI. */
+      upiAmount: z.number().positive().max(99_999_999).optional(),
+    })
+    .refine((p) => p.method !== 'partial' || p.upiAmount !== undefined, {
+      path: ['upiAmount'],
+      message: 'Enter the UPI amount',
+    }),
+});
+export type BillInput = z.infer<typeof billInputSchema>;
+
 /* ---------- API responses ---------- */
 
 export type Business = {
@@ -72,6 +103,7 @@ export type Business = {
   email: string;
   logoUrl: string | null;
   currency: string;
+  printReceipts: boolean;
   limits: { maxCategories: number; maxItemsPerCategory: number };
 };
 
@@ -103,6 +135,18 @@ export type Movement = {
   stockAfter: number;
   createdAt: string;
   item: { id: string; name: string; imageUrl: string | null };
+  /** The bill this sale belongs to; null for restocks, adjustments and sales made before bills existed. */
+  bill: { number: number; paidCash: number; paidUpi: number } | null;
+};
+
+export type Bill = {
+  id: string;
+  number: number;
+  createdAt: string;
+  total: number;
+  paidCash: number;
+  paidUpi: number;
+  lines: { itemId: string; name: string; quantity: number; unitPrice: number }[];
 };
 
 export type MovementPage = { movements: Movement[]; nextCursor: string | null };

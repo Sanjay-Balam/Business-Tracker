@@ -1,12 +1,14 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, StyleSheet, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BillBar } from '@/components/BillBar';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { Header } from '@/components/Header';
 import { IconButton } from '@/components/IconButton';
 import { ItemGrid } from '@/components/ItemGrid';
+import { Bone, Busy, ItemGridSkeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { errorMessage } from '@/lib/api';
 import { useCategories, useDeleteCategory, useItems, useMe, useRefresh } from '@/lib/queries';
@@ -19,12 +21,23 @@ export default function CategoryDetail() {
   const items = useItems();
   const remove = useDeleteCategory();
   const refresh = useRefresh(categories, items);
+  const insets = useSafeAreaInsets();
 
   if (categories.isPending || items.isPending) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color={colors.primary} size="large" />
-      </View>
+      <SafeAreaView style={styles.fill} edges={['top']}>
+        <View style={[styles.pad, styles.header]}>
+          <Header />
+          <Busy style={styles.header}>
+            <Bone height={180} radius={radius.xl} />
+            <View style={styles.titleText}>
+              <Bone width="60%" height={30} />
+              <Bone width={90} height={12} />
+            </View>
+            <ItemGridSkeleton rows={1} />
+          </Busy>
+        </View>
+      </SafeAreaView>
     );
   }
 
@@ -117,16 +130,17 @@ export default function CategoryDetail() {
         refreshing={refresh.refreshing}
         onRefresh={refresh.onRefresh}
       />
+      <BillBar style={[styles.bill, { paddingBottom: insets.bottom + space(3) }]} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
   pad: { padding: space(5) },
   header: { gap: space(4), marginBottom: space(1) },
   cover: { width: '100%', height: 180, borderRadius: radius.xl, backgroundColor: colors.muted },
   titleRow: { flexDirection: 'row', alignItems: 'flex-end' },
   titleText: { flex: 1, gap: space(1) },
+  bill: { paddingHorizontal: space(5), paddingTop: space(2) },
 });

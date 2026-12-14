@@ -1,4 +1,4 @@
-import type { BusinessProfileInput, CategoryInput, Item, ItemInput, ItemUpdateInput, StockChangeInput } from '@bt/shared';
+import type { Business, BusinessProfileInput, CategoryInput, Item, ItemInput, ItemUpdateInput, StockChangeInput } from '@bt/shared';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, errorMessage } from './api';
@@ -87,7 +87,8 @@ export function useSaveItem() {
         (i, uri) => api.uploadItemImage(i.id, uri),
         imageUri,
       ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.items }),
+    // Activity rows carry the item's name and photo too.
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: keys.items }), qc.invalidateQueries({ queryKey: ['movements'] })]),
   });
 }
 
@@ -109,6 +110,35 @@ export function useStockChange() {
       void qc.invalidateQueries({ queryKey: ['movements'] });
       void qc.invalidateQueries({ queryKey: ['sales'] });
     },
+  });
+}
+
+export function useCreateBill() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.createBill,
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: keys.items }),
+        qc.invalidateQueries({ queryKey: ['movements'] }),
+        qc.invalidateQueries({ queryKey: ['sales'] }),
+      ]),
+  });
+}
+
+/** The business's "print receipts" switch. Flips on screen at once and flips back if saving fails. */
+export function useSetPrintReceipts() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (printReceipts: boolean) => api.updateMe({ printReceipts }),
+    onMutate: async (printReceipts) => {
+      await qc.cancelQueries({ queryKey: keys.me });
+      const before = qc.getQueryData<Business>(keys.me);
+      qc.setQueryData<Business>(keys.me, (b) => b && { ...b, printReceipts });
+      return { before };
+    },
+    onError: (_error, _value, context) => qc.setQueryData(keys.me, context?.before),
+    onSuccess: (saved) => qc.setQueryData(keys.me, saved),
   });
 }
 

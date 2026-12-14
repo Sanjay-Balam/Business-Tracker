@@ -7,6 +7,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { CartProvider } from '@/lib/cart';
 import { queryClient } from '@/lib/query-client';
 import { colors } from '@/theme';
 
@@ -26,7 +27,9 @@ export default function RootLayout() {
       <AuthProvider>
         <StatusBar style="dark" />
         {/* If fonts fail to load, carry on with system fonts rather than a stuck splash screen. */}
-        <RootStack fontsReady={fontsLoaded || !!fontError} />
+        <CartProvider>
+          <RootStack fontsReady={fontsLoaded || !!fontError} />
+        </CartProvider>
       </AuthProvider>
     </QueryClientProvider>
   );
@@ -60,6 +63,8 @@ function RootStack({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="category-form" options={{ presentation: 'modal' }} />
         <Stack.Screen name="item-form" options={{ presentation: 'modal' }} />
         <Stack.Screen name="profile-edit" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="checkout" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="printer" options={{ presentation: 'modal' }} />
         <Stack.Screen
           name="stock"
           options={{

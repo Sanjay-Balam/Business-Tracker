@@ -1,16 +1,19 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BillBar } from '@/components/BillBar';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { Header } from '@/components/Header';
 import { IconButton } from '@/components/IconButton';
 import { MovementRow } from '@/components/MovementRow';
+import { Bone, Busy, RowsSkeleton } from '@/components/Skeleton';
 import { StockBadge } from '@/components/StockBadge';
 import { Text } from '@/components/Text';
 import { errorMessage } from '@/lib/api';
+import { useAddToBill, useCart } from '@/lib/cart';
 import { money } from '@/lib/format';
 import { useCategories, useDeleteItem, useItems, useMe, useMovements } from '@/lib/queries';
 import { colors, fonts, radius, shadow, space } from '@/theme';
@@ -25,11 +28,26 @@ export default function ItemDetail() {
   const categories = useCategories();
   const history = useMovements({ itemId: id });
   const remove = useDeleteItem();
+  const cart = useCart();
+  const addToBill = useAddToBill();
 
   if (items.isPending) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color={colors.primary} size="large" />
+      <View style={styles.fill}>
+        <Busy>
+          <Bone height={HERO} radius={0} />
+          <View style={styles.sheet}>
+            <Bone width={90} height={12} />
+            <Bone width="70%" height={30} />
+            <Bone width={80} height={20} />
+            <Bone height={150} radius={radius.xl} style={styles.stockSkeleton} />
+            <Bone width={130} height={18} />
+            <RowsSkeleton count={3} />
+          </View>
+        </Busy>
+        <View style={[styles.topBar, { top: insets.top + space(2) }]}>
+          <IconButton icon="chevron-back" label="Go back" variant="overlay" onPress={() => router.back()} />
+        </View>
       </View>
     );
   }
@@ -49,7 +67,8 @@ export default function ItemDetail() {
   const category = categories.data?.find((c) => c.id === item.categoryId);
   const currency = me.data?.currency;
   const recent = history.data?.pages[0]?.movements.slice(0, 10) ?? [];
-  const openStock = (type: 'sale' | 'restock' | 'adjustment') =>
+  const inBill = cart.lines.find((l) => l.itemId === item.id)?.quantity ?? 0;
+  const openStock = (type: 'restock' | 'adjustment') =>
     router.push({ pathname: '/stock', params: { itemId: item.id, type } });
 
   const confirmDelete = () =>
@@ -71,7 +90,11 @@ export default function ItemDetail() {
 
   return (
     <View style={styles.fill}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 110 }} showsVerticalScrollIndicator={false}>
+      {/* Room for the bottom buttons, plus the bill bar when it shows. */}
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom + (cart.lines.length ? 180 : 110) }}
+        showsVerticalScrollIndicator={false}
+      >
         {item.imageUrl ? (
           <Image source={item.imageUrl} style={styles.hero} contentFit="cover" transition={200} />
         ) : (
@@ -103,7 +126,7 @@ export default function ItemDetail() {
 
           <Text variant="heading">Recent activity</Text>
           {history.isPending ? (
-            <ActivityIndicator color={colors.primary} />
+            <RowsSkeleton count={3} />
           ) : recent.length ? (
             <View>
               {recent.map((m) => (
@@ -130,14 +153,17 @@ export default function ItemDetail() {
       </View>
 
       <View style={[styles.actions, { paddingBottom: insets.bottom + space(3) }]}>
-        <Button title="Add stock" icon="add" variant="secondary" onPress={() => openStock('restock')} style={styles.action} />
-        <Button
-          title={item.stock === 0 ? 'Sold out' : 'Sell'}
-          icon="remove"
-          onPress={() => openStock('sale')}
-          disabled={item.stock === 0}
-          style={styles.action}
-        />
+        <BillBar />
+        <View style={styles.actionRow}>
+          <Button title="Add stock" icon="add" variant="secondary" onPress={() => openStock('restock')} style={styles.action} />
+          <Button
+            title={item.stock === 0 ? 'Sold out' : inBill ? `Add to bill (${inBill})` : 'Add to bill'}
+            icon="receipt-outline"
+            onPress={() => addToBill(item)}
+            disabled={item.stock === 0}
+            style={styles.action}
+          />
+        </View>
       </View>
     </View>
   );
@@ -145,7 +171,7 @@ export default function ItemDetail() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
+  stockSkeleton: { marginVertical: space(2) },
   pad: { padding: space(5) },
   hero: { width: '100%', height: HERO, backgroundColor: colors.muted },
   heroEmpty: { alignItems: 'center', justifyContent: 'center' },
@@ -178,7 +204,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    flexDirection: 'row',
     gap: space(3),
     paddingHorizontal: space(5),
     paddingTop: space(3),
@@ -186,5 +211,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
+  actionRow: { flexDirection: 'row', gap: space(3) },
   action: { flex: 1 },
 });

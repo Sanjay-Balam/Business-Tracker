@@ -3,10 +3,12 @@
  * Off by default. Run with: RUN_INTEGRATION=1 bun test   (uses apps/api/.env)
  * Creates two throwaway users and deletes them, with their businesses, at the end.
  */
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { createClient } from '@supabase/supabase-js';
 
 const enabled = process.env.RUN_INTEGRATION === '1';
+// Each test makes several round trips to the remote database; 5 s (the default) is too tight.
+setDefaultTimeout(30_000);
 
 describe.skipIf(!enabled)('API flow against Supabase', () => {
   let app: typeof import('../src/app.ts').app;
@@ -68,6 +70,15 @@ describe.skipIf(!enabled)('API flow against Supabase', () => {
     expect(me.status).toBe(200);
     expect(me.body.name).toBe('Test Bakery 1');
     expect(me.body.limits).toEqual({ maxCategories: 20, maxItemsPerCategory: 50 });
+    expect(me.body.printReceipts).toBe(false);
+  });
+
+  test('receipt printing is a per-business setting, changed without touching the profile', async () => {
+    const on = await call(0, 'PATCH', '/me', { printReceipts: true });
+    expect(on.status).toBe(200);
+    expect(on.body).toMatchObject({ printReceipts: true, name: 'Test Bakery 1' });
+    expect((await call(1, 'GET', '/me')).body.printReceipts).toBe(false);
+    expect((await call(0, 'PATCH', '/me', { printReceipts: 'yes' })).status).toBe(400);
   });
 
   test('category names are unique regardless of case and spacing', async () => {
@@ -116,6 +127,50 @@ describe.skipIf(!enabled)('API flow against Supabase', () => {
     expect(sales.body.at(-1)).toMatchObject({ units: 2, revenue: 501 });
   });
 
+  test('bills: several items, numbered, paid by cash and UPI, all or nothing', async () => {
+    const second = await call(0, 'POST', '/items', { categoryId, name: 'Brownie', price: 100, stock: 3, lowStockThreshold: 0 });
+    const brownieId = second.body.id;
+
+    // One line oversells: nothing is sold, the other item keeps its stock.
+    const oversell = await call(0, 'POST', '/bills', {
+      lines: [
+        { itemId, quantity: 1 },
+        { itemId: brownieId, quantity: 4 },
+      ],
+      payment: { method: 'cash' },
+    });
+    expect(oversell.status).toBe(409);
+    expect(oversell.body.error).toBe('Only 3 Brownie left in stock');
+
+    const bill = await call(0, 'POST', '/bills', {
+      lines: [
+        { itemId, quantity: 2 },
+        { itemId: brownieId, quantity: 1 },
+      ],
+      payment: { method: 'partial', upiAmount: 400 },
+    });
+    expect(bill.status).toBe(201);
+    expect(bill.body).toMatchObject({ number: 1, total: 601, paidUpi: 400, paidCash: 201 });
+    expect(bill.body.lines).toEqual([
+      { itemId, name: 'Biscoff Cheesecake', quantity: 2, unitPrice: 250.5 },
+      { itemId: brownieId, name: 'Brownie', quantity: 1, unitPrice: 100 },
+    ]);
+
+    const next = await call(0, 'POST', '/bills', { lines: [{ itemId: brownieId, quantity: 1 }], payment: { method: 'upi' } });
+    expect(next.body).toMatchObject({ number: 2, total: 100, paidUpi: 100, paidCash: 0 });
+
+    const items = (await call(0, 'GET', '/items')).body;
+    expect(items.find((i: any) => i.id === itemId).stock).toBe(8);
+    expect(items.find((i: any) => i.id === brownieId).stock).toBe(1);
+
+    const history = await call(0, 'GET', `/movements?itemId=${itemId}`);
+    expect(history.body.movements[0]).toMatchObject({ type: 'sale', quantity: -2, stockAfter: 8, bill: { number: 1, paidCash: 201, paidUpi: 400 } });
+    expect(history.body.movements.at(-1).bill).toBeNull();
+
+    // Another business cannot sell these items.
+    expect((await call(1, 'POST', '/bills', { lines: [{ itemId, quantity: 1 }], payment: { method: 'cash' } })).status).toBe(404);
+  });
+
   test('another business can neither see nor change this data', async () => {
     expect((await call(1, 'GET', '/items')).body).toEqual([]);
     expect((await call(1, 'GET', '/categories')).body).toEqual([]);
@@ -134,7 +189,7 @@ describe.skipIf(!enabled)('API flow against Supabase', () => {
   test('deleting archives: items disappear but the sales history stays', async () => {
     expect((await call(0, 'DELETE', `/categories/${categoryId}`)).status).toBe(200);
     expect((await call(0, 'GET', '/items')).body).toEqual([]);
-    expect((await call(0, 'GET', '/movements')).body.movements).toHaveLength(2);
+    expect((await call(0, 'GET', '/movements')).body.movements).toHaveLength(5);
     // The name is free again once archived.
     expect((await call(0, 'POST', '/categories', { name: 'Cheesecakes' })).status).toBe(201);
   });

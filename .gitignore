@@ -33,3 +33,7 @@ apps/mobile/android/
 
 # Expo recreates this on every `expo start`; the rules above already cover it
 apps/mobile/.gitignore
+
+# app builds downloaded from EAS
+*.apk
+*.aab

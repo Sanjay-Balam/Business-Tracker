@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
 import { LoadError } from '@/components/LoadError';
+import { Bone, Busy } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { stockLevel } from '@/lib/format';
 import { useCategories, useItems, useMe, useRefresh } from '@/lib/queries';
@@ -19,9 +20,31 @@ export default function Categories() {
 
   if (categories.isPending || me.isPending) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color={colors.primary} size="large" />
-      </View>
+      <SafeAreaView style={styles.fill} edges={['top']}>
+        <Busy style={styles.content}>
+          <View style={styles.header}>
+            <View style={styles.titleRow}>
+              <Text variant="display" style={styles.title}>
+                Categories
+              </Text>
+              <Bone width={44} height={44} radius={22} />
+            </View>
+            <View style={styles.usage}>
+              <Bone height={8} radius={radius.pill} />
+              <Bone width={90} height={12} />
+            </View>
+          </View>
+          {[0, 1, 2, 3].map((i) => (
+            <View key={i} style={styles.row}>
+              <Bone width={64} height={64} radius={radius.md} />
+              <View style={styles.rowBody}>
+                <Bone width="55%" height={18} />
+                <Bone width="30%" height={12} />
+              </View>
+            </View>
+          ))}
+        </Busy>
+      </SafeAreaView>
     );
   }
   if (categories.isError || me.isError) {
@@ -121,7 +144,6 @@ export default function Categories() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
   content: { padding: space(5), gap: space(3), paddingBottom: space(10) },
   header: { gap: space(3), marginBottom: space(2) },
   titleRow: { flexDirection: 'row', alignItems: 'center' },

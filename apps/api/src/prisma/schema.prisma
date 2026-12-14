@@ -28,6 +28,7 @@ model Business {
   phone               String
   logoPath            String?  @map("logo_path")
   currency            String   @default("INR")
+  printReceipts       Boolean  @default(false) @map("print_receipts")
   maxCategories       Int      @default(20) @map("max_categories")
   maxItemsPerCategory Int      @default(50) @map("max_items_per_category")
   createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -36,6 +37,7 @@ model Business {
   categories Category[]
   items      Item[]
   movements  StockMovement[]
+  bills      Bill[]
 
   @@map("businesses")
 }
@@ -104,12 +106,35 @@ model StockMovement {
   /// Price at the time of sale, so later price edits do not rewrite history
   unitPrice      Decimal?     @map("unit_price") @db.Decimal(10, 2)
   stockAfter     Int          @map("stock_after")
+  /// Set for sales made through a bill; null for restocks, adjustments and older sales
+  billId         String?      @map("bill_id") @db.Uuid
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
   item     Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  bill     Bill?    @relation(fields: [billId], references: [id], onDelete: Cascade)
 
   @@index([businessId, createdAt(sort: Desc)])
   @@index([itemId, createdAt(sort: Desc)])
+  @@index([billId])
   @@map("stock_movements")
+}
+
+/// One checkout: several items sold together and how they were paid.
+/// CHECK (paid_cash + paid_upi = total, both >= 0) is added in the add_bills migration.
+model Bill {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @map("business_id") @db.Uuid
+  /// 1, 2, 3… per business; printed on the receipt
+  number     Int
+  total      Decimal  @db.Decimal(10, 2)
+  paidCash   Decimal  @map("paid_cash") @db.Decimal(10, 2)
+  paidUpi    Decimal  @map("paid_upi") @db.Decimal(10, 2)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  business  Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  movements StockMovement[]
+
+  @@unique([businessId, number])
+  @@map("bills")
 }

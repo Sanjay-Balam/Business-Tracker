@@ -1,12 +1,13 @@
 import type { Movement } from '@bt/shared';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadError } from '@/components/LoadError';
 import { MovementRow } from '@/components/MovementRow';
 import { RangeFilter } from '@/components/RangeFilter';
 import { SalesChart } from '@/components/SalesChart';
+import { Bone, ChartSkeleton, RowsSkeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { errorMessage } from '@/lib/api';
 import { addDays } from 'date-fns';
@@ -50,16 +51,20 @@ export default function Activity() {
             <Text variant="label" numberOfLines={1}>
               {rangeLabel(range)}
             </Text>
-            <Text variant="title">{money(totals?.revenue ?? 0, currency)}</Text>
+            {sales.isPending ? (
+              <Bone width={130} height={28} style={styles.totalBone} />
+            ) : (
+              <Text variant="title">{money(totals?.revenue ?? 0, currency)}</Text>
+            )}
           </View>
-          <Text variant="label">{totals?.units ?? 0} sold</Text>
+          {sales.isPending ? <Bone width={54} height={12} /> : <Text variant="label">{totals?.units ?? 0} sold</Text>}
         </View>
         {sales.isError ? (
           <Text variant="caption" color={colors.danger}>
             {errorMessage(sales.error)}
           </Text>
         ) : !bars ? (
-          <ActivityIndicator color={colors.primary} />
+          <ChartSkeleton />
         ) : bars.length > 1 ? (
           <SalesChart bars={bars} currency={currency} />
         ) : null}
@@ -90,7 +95,10 @@ export default function Activity() {
         renderItem={({ item }) => <MovementRow movement={item} currency={currency} />}
         ListEmptyComponent={
           movements.isPending ? (
-            <ActivityIndicator color={colors.primary} />
+            <View>
+              <Bone width={90} height={18} style={styles.section} />
+              <RowsSkeleton count={6} />
+            </View>
           ) : (
             <EmptyState
               icon="receipt-outline"
@@ -99,7 +107,7 @@ export default function Activity() {
             />
           )
         }
-        ListFooterComponent={movements.isFetchingNextPage ? <ActivityIndicator color={colors.primary} /> : undefined}
+        ListFooterComponent={movements.isFetchingNextPage ? <RowsSkeleton count={2} /> : undefined}
         onEndReached={() => {
           if (movements.hasNextPage && !movements.isFetchingNextPage) void movements.fetchNextPage();
         }}
@@ -121,4 +129,5 @@ const styles = StyleSheet.create({
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: space(3) },
   cardTitle: { flex: 1 },
   section: { marginTop: space(4), marginBottom: space(1) },
+  totalBone: { marginTop: space(1) },
 });

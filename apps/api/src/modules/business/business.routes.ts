@@ -1,4 +1,4 @@
-import { businessProfileSchema } from '@bt/shared';
+import { businessUpdateSchema } from '@bt/shared';
 import { Elysia } from 'elysia';
 import { auth } from '../../plugins/auth.ts';
 import { imageBody } from '../../utils/validation.ts';
@@ -9,5 +9,5 @@ import { setLogo, updateProfile } from './business.service.ts';
 export const businessRoutes = new Elysia({ name: 'routes:business' })
   .use(auth)
   .get('/me', ({ business }) => toBusiness(business))
-  .patch('/me', ({ business, body }) => updateProfile(business, body), { body: businessProfileSchema })
+  .patch('/me', ({ business, body }) => updateProfile(business, body), { body: businessUpdateSchema })
   .put('/me/logo', ({ business, body }) => setLogo(business, body.file), { body: imageBody });

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Avatar';
 import { CategoryChip } from '@/components/CategoryChip';
@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
 import { ItemGrid } from '@/components/ItemGrid';
 import { LoadError } from '@/components/LoadError';
+import { Bone, Busy, ItemGridSkeleton } from '@/components/Skeleton';
 import { StatCard } from '@/components/StatCard';
 import { Text } from '@/components/Text';
 import { greeting, money, stockLevel } from '@/lib/format';
@@ -46,9 +47,31 @@ export default function Home() {
 
   if (items.isPending || categories.isPending || me.isPending) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color={colors.primary} size="large" />
-      </View>
+      <SafeAreaView style={styles.fill} edges={['top']}>
+        <Busy style={styles.skeleton}>
+          <View style={styles.topRow}>
+            <Bone width={52} height={52} radius={26} />
+            <View style={[styles.greeting, styles.skeletonLines]}>
+              <Bone width={90} height={12} />
+              <Bone width={170} height={22} />
+            </View>
+            <Bone width={44} height={44} radius={22} />
+          </View>
+          <Bone height={132} radius={radius.xl} />
+          <View style={styles.stats}>
+            {[0, 1, 2].map((i) => (
+              <Bone key={i} height={86} radius={radius.md} style={styles.fillRow} />
+            ))}
+          </View>
+          <Bone height={50} radius={radius.pill} />
+          <View style={[styles.chips, styles.chipRow]}>
+            <Bone width={80} height={44} radius={radius.pill} />
+            <Bone width={130} height={44} radius={radius.pill} />
+            <Bone width={110} height={44} radius={radius.pill} />
+          </View>
+          <ItemGridSkeleton />
+        </Busy>
+      </SafeAreaView>
     );
   }
   if (items.isError || categories.isError || me.isError) {
@@ -90,10 +113,19 @@ export default function Home() {
           <Text variant="label" color={colors.caramel}>
             Today's sales
           </Text>
-          <Text style={styles.todayAmount}>{money(today?.revenue ?? 0, currency)}</Text>
-          <Text variant="caption" color={colors.textOnDark}>
-            {today?.units ?? 0} {today?.units === 1 ? 'item' : 'items'} sold
-          </Text>
+          {sales.isPending ? (
+            <View style={styles.skeletonLines}>
+              <Bone width={140} height={34} style={styles.darkBone} />
+              <Bone width={90} height={12} style={styles.darkBone} />
+            </View>
+          ) : (
+            <>
+              <Text style={styles.todayAmount}>{money(today?.revenue ?? 0, currency)}</Text>
+              <Text variant="caption" color={colors.textOnDark}>
+                {today?.units ?? 0} {today?.units === 1 ? 'item' : 'items'} sold
+              </Text>
+            </>
+          )}
         </View>
         <View style={styles.todayIcon}>
           <Ionicons name="trending-up" size={24} color={colors.espresso} />
@@ -191,7 +223,11 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
+  skeleton: { padding: space(5), gap: space(5) },
+  skeletonLines: { gap: space(2) },
+  fillRow: { flex: 1 },
+  chipRow: { flexDirection: 'row' },
+  darkBone: { backgroundColor: 'rgba(255, 255, 255, 0.14)' },
   header: { gap: space(5), marginBottom: space(1) },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
   greeting: { flex: 1 },

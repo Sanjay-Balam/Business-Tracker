@@ -13,22 +13,24 @@ import { money } from '@/lib/format';
 import { useItems, useMe, useStockChange } from '@/lib/queries';
 import { colors, fonts, radius, space } from '@/theme';
 
-const TABS: { type: MovementType; label: string }[] = [
-  { type: 'sale', label: 'Sell' },
+type StockType = Exclude<MovementType, 'sale'>;
+
+// Selling goes through the bill (checkout), so a sale is always recorded with its payment.
+const TABS: { type: StockType; label: string }[] = [
   { type: 'restock', label: 'Add stock' },
   { type: 'adjustment', label: 'Set count' },
 ];
 
-/** Bottom sheet: sell, restock, or correct the count of one item. */
+/** Bottom sheet: restock, or correct the count of one item. */
 export default function StockSheet() {
-  const { itemId, type: initialType } = useLocalSearchParams<{ itemId: string; type?: MovementType }>();
+  const { itemId, type: initialType } = useLocalSearchParams<{ itemId: string; type?: StockType }>();
   const insets = useSafeAreaInsets();
   const me = useMe();
   const items = useItems();
   const change = useStockChange();
   const item = items.data?.find((i) => i.id === itemId);
 
-  const [type, setType] = useState<MovementType>(initialType ?? 'sale');
+  const [type, setType] = useState<StockType>(initialType === 'adjustment' ? 'adjustment' : 'restock');
   const [qty, setQty] = useState(type === 'adjustment' ? (item?.stock ?? 0) : 1);
 
   if (!item) {
@@ -40,13 +42,12 @@ export default function StockSheet() {
   }
 
   const currency = me.data?.currency;
-  const choose = (next: MovementType) => {
+  const choose = (next: StockType) => {
     setType(next);
     setQty(next === 'adjustment' ? item.stock : 1);
     change.reset();
   };
 
-  const soldOut = type === 'sale' && item.stock === 0;
   const unchanged = type === 'adjustment' && qty === item.stock;
   const delta = qty - item.stock;
 
@@ -88,28 +89,17 @@ export default function StockSheet() {
         ))}
       </View>
 
-      {soldOut ? (
-        <Text style={styles.note} color={colors.danger}>
-          This item is sold out. Add stock first.
-        </Text>
-      ) : (
-        <>
-          <QuantityStepper
-            value={qty}
-            onChange={setQty}
-            min={type === 'adjustment' ? 0 : 1}
-            max={type === 'sale' ? item.stock : 100_000}
-            label={type === 'adjustment' ? 'exact count' : 'quantity'}
-          />
-          <Text style={styles.note}>
-            {type === 'sale'
-              ? `Total ${money(qty * item.price, currency)} · ${item.stock - qty} will be left`
-              : type === 'restock'
-                ? `New stock: ${item.stock + qty}`
-                : `Counted your shelf? Set the exact number. Change: ${delta > 0 ? '+' : ''}${delta}`}
-          </Text>
-        </>
-      )}
+      <QuantityStepper
+        value={qty}
+        onChange={setQty}
+        min={type === 'adjustment' ? 0 : 1}
+        label={type === 'adjustment' ? 'exact count' : 'quantity'}
+      />
+      <Text style={styles.note}>
+        {type === 'restock'
+          ? `New stock: ${item.stock + qty}`
+          : `Counted your shelf? Set the exact number. Change: ${delta > 0 ? '+' : ''}${delta}`}
+      </Text>
 
       {change.error ? (
         <Text color={colors.danger} style={styles.note} accessibilityLiveRegion="polite">
@@ -118,10 +108,10 @@ export default function StockSheet() {
       ) : null}
 
       <Button
-        title={type === 'sale' ? `Sell ${qty}` : type === 'restock' ? `Add ${qty}` : `Set to ${qty}`}
+        title={type === 'restock' ? `Add ${qty}` : `Set to ${qty}`}
         onPress={submit}
         loading={change.isPending}
-        disabled={soldOut || unchanged}
+        disabled={unchanged}
       />
     </View>
   );

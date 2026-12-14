@@ -2,6 +2,7 @@ import type { Item } from '@bt/shared';
 import { router } from 'expo-router';
 import type { ReactElement } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { useAddToBill, useCart } from '@/lib/cart';
 import { colors, space } from '@/theme';
 import { ItemCard } from './ItemCard';
 
@@ -14,10 +15,12 @@ type Props = {
   onRefresh: () => void;
 };
 
-/** Two-column product grid; tapping a card opens it, the round button sells one. */
+/** Two-column product grid; tapping a card opens it, the round button adds one to the bill. */
 export function ItemGrid({ items, currency, header, empty, refreshing, onRefresh }: Props) {
   // Pad odd lists so the last card keeps its half width.
   const data: (Item | null)[] = items.length % 2 ? [...items, null] : items;
+  const cart = useCart();
+  const addToBill = useAddToBill();
   return (
     <FlatList
       data={data}
@@ -33,7 +36,8 @@ export function ItemGrid({ items, currency, header, empty, refreshing, onRefresh
             item={item}
             currency={currency}
             onPress={() => router.push({ pathname: '/item/[id]', params: { id: item.id } })}
-            onSell={() => router.push({ pathname: '/stock', params: { itemId: item.id, type: 'sale' } })}
+            inBill={cart.lines.find((l) => l.itemId === item.id)?.quantity ?? 0}
+            onAdd={() => addToBill(item)}
           />
         ) : (
           <View style={styles.spacer} />

@@ -1,15 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import type { IconName } from '@/components/IconButton';
 import { LoadError } from '@/components/LoadError';
 import { Screen } from '@/components/Screen';
+import { Bone, Busy } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { errorMessage } from '@/lib/api';
 import { pickImage } from '@/lib/pick-image';
-import { useCategories, useItems, useMe, useRefresh, useUpdateProfile } from '@/lib/queries';
+import { usePrinterSettings } from '@/lib/printer';
+import { useCategories, useItems, useMe, useRefresh, useSetPrintReceipts, useUpdateProfile } from '@/lib/queries';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, radius, shadow, space } from '@/theme';
 
@@ -45,13 +47,35 @@ export default function Profile() {
   const categories = useCategories();
   const items = useItems();
   const update = useUpdateProfile();
+  const printSetting = useSetPrintReceipts();
+  const printer = usePrinterSettings();
   const refresh = useRefresh(me);
 
   if (me.isPending) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color={colors.primary} size="large" />
-      </View>
+      <Screen scroll edges={['top']}>
+        <Busy style={styles.skeleton}>
+          <View style={styles.hero}>
+            <Bone width={104} height={104} radius={52} />
+            <Bone width={180} height={24} style={styles.centerText} />
+            <Bone width={150} height={12} />
+            <Bone width={110} height={12} />
+          </View>
+          <View style={styles.card}>
+            <Bone width={110} height={18} />
+            {[0, 1].map((i) => (
+              <View key={i} style={styles.meter}>
+                <Bone width="60%" height={12} />
+                <Bone height={8} radius={radius.pill} />
+              </View>
+            ))}
+          </View>
+          <View style={styles.card}>
+            <Bone width="70%" height={18} />
+            <Bone width="40%" height={18} />
+          </View>
+        </Busy>
+      </Screen>
     );
   }
   if (me.isError) {
@@ -108,20 +132,49 @@ export default function Profile() {
       </View>
 
       <View style={styles.card}>
+        <View style={styles.row}>
+          <Ionicons name="print-outline" size={20} color={colors.text} />
+          <View style={styles.switchText}>
+            <Text style={styles.rowLabel}>Print receipts</Text>
+            <Text variant="caption">After every bill, on a Bluetooth receipt printer.</Text>
+          </View>
+          <Switch
+            value={business.printReceipts}
+            onValueChange={(on) =>
+              printSetting.mutate(on, { onError: (error) => Alert.alert("Couldn't save the setting", errorMessage(error)) })
+            }
+            trackColor={{ false: colors.border, true: colors.caramel }}
+            thumbColor={business.printReceipts ? colors.primary : colors.white}
+            accessibilityLabel="Print receipts"
+          />
+        </View>
+        {business.printReceipts ? (
+          <>
+            <View style={styles.divider} />
+            <Row
+              icon="bluetooth-outline"
+              label={printer.data?.address ? `Printer: ${printer.data.name ?? printer.data.address}` : 'Choose your printer'}
+              onPress={() => router.push('/printer')}
+            />
+          </>
+        ) : null}
+      </View>
+
+      <View style={styles.card}>
         <Row icon="create-outline" label="Edit business details" onPress={() => router.push('/profile-edit')} />
         <View style={styles.divider} />
         <Row icon="log-out-outline" label="Sign out" onPress={signOut} danger />
       </View>
 
       <Text variant="caption" style={styles.centerText}>
-        Business Tracker v{Constants.expoConfig?.version ?? '1.0.0'}
+        Salesbook v{Constants.expoConfig?.version ?? '1.0.0'}
       </Text>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
+  skeleton: { gap: space(5) },
   hero: { alignItems: 'center', gap: space(1), paddingTop: space(4) },
   editBadge: {
     position: 'absolute',
@@ -144,5 +197,6 @@ const styles = StyleSheet.create({
   fillBar: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.primary },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(3), minHeight: 44 },
   rowLabel: { flex: 1, fontFamily: fonts.medium, fontSize: 16 },
+  switchText: { flex: 1, gap: 2 },
   divider: { height: 1, backgroundColor: colors.border },
 });

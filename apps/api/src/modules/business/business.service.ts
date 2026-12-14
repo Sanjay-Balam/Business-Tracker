@@ -1,4 +1,4 @@
-import { businessProfileSchema, type BusinessProfileInput } from '@bt/shared';
+import { businessProfileSchema, type BusinessUpdateInput } from '@bt/shared';
 import type { Business } from '../../../generated/prisma/client.ts';
 import { prisma, type Tx } from '../../lib/prisma.ts';
 import { replaceImage } from '../../lib/storage.ts';
@@ -26,7 +26,7 @@ export async function findOrCreateBusiness({ sub: ownerId, email, user_metadata:
   return { ...business, owner };
 }
 
-export async function updateProfile(business: Business, input: BusinessProfileInput) {
+export async function updateProfile(business: Business, input: BusinessUpdateInput) {
   return toBusiness(
     await prisma.business.update({ where: { id: business.id }, data: input, include: { owner: true } }),
   );

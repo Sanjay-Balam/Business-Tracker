@@ -1,12 +1,15 @@
 import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import { StyleSheet } from 'react-native';
+import { BillBar } from '@/components/BillBar';
 import { TabBar, TabButton } from '@/components/TabBar';
+import { colors, space } from '@/theme';
 
 /** Custom floating tab bar (expo-router/ui headless tabs) so it looks the same on Android and iOS. */
 export default function TabsLayout() {
   return (
     <Tabs style={styles.fill}>
       <TabSlot />
+      <BillBar style={styles.bill} />
       <TabList asChild>
         <TabBar>
           <TabTrigger name="index" href="/" asChild>
@@ -27,4 +30,7 @@ export default function TabsLayout() {
   );
 }
 
-const styles = StyleSheet.create({ fill: { flex: 1 } });
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  bill: { paddingHorizontal: space(5), paddingTop: space(2), backgroundColor: colors.bg },
+});

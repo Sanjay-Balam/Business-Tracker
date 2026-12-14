@@ -25,10 +25,10 @@ export default function Welcome() {
             WELCOME TO
           </Text>
           <Text variant="display" style={styles.title}>
-            Business Tracker
+            Salesbook
           </Text>
           <Text color={colors.textMuted}>
-            Your menu, stock and sales in one place. Made for cake and dessert businesses.
+            Your products, stock and sales in one place. Made for every kind of shop.
           </Text>
         </View>
         <View style={styles.actions}>

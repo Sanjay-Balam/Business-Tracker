@@ -1,5 +1,6 @@
 import { Elysia } from 'elysia';
 import { activityRoutes } from './modules/activity/activity.routes.ts';
+import { billsRoutes } from './modules/bills/bills.routes.ts';
 import { businessRoutes } from './modules/business/business.routes.ts';
 import { categoriesRoutes } from './modules/categories/categories.routes.ts';
 import { itemsRoutes } from './modules/items/items.routes.ts';
@@ -12,4 +13,5 @@ export const app = new Elysia({ serve: { maxRequestBodySize: 6 * 1024 * 1024 } }
   .use(businessRoutes)
   .use(categoriesRoutes)
   .use(itemsRoutes)
+  .use(billsRoutes)
   .use(activityRoutes);

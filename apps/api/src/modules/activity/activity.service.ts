@@ -14,7 +14,10 @@ export async function listMovements(businessId: string, query: MovementsQuery): 
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: query.limit + 1,
     ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-    include: { item: { select: { id: true, name: true, imagePath: true } } },
+    include: {
+      item: { select: { id: true, name: true, imagePath: true } },
+      bill: { select: { number: true, paidCash: true, paidUpi: true } },
+    },
   });
   const page = rows.slice(0, query.limit);
   return {

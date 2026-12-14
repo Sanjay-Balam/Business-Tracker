@@ -8,10 +8,10 @@ import { IconButton } from './IconButton';
 import { StockBadge } from './StockBadge';
 import { Text } from './Text';
 
-type Props = { item: Item; currency?: string; onPress: () => void; onSell: () => void };
+type Props = { item: Item; currency?: string; inBill: number; onPress: () => void; onAdd: () => void };
 
-/** Photo-on-top product card with a quick "sell one" button (reference designs 2 and 3). */
-export function ItemCard({ item, currency, onPress, onSell }: Props) {
+/** Photo-on-top product card with a quick "add one to the bill" button (reference designs 2 and 3). */
+export function ItemCard({ item, currency, inBill, onPress, onAdd }: Props) {
   return (
     <Pressable
       onPress={onPress}
@@ -37,14 +37,21 @@ export function ItemCard({ item, currency, onPress, onSell }: Props) {
         </Text>
         <View style={styles.footer}>
           <Text style={styles.price}>{money(item.price, currency)}</Text>
-          <IconButton
-            icon="remove"
-            label={`Sell ${item.name}`}
-            variant="primary"
-            size={36}
-            onPress={onSell}
-            disabled={item.stock === 0}
-          />
+          <View>
+            <IconButton
+              icon="add"
+              label={inBill ? `Add another ${item.name} to the bill, ${inBill} in bill` : `Add ${item.name} to the bill`}
+              variant="primary"
+              size={36}
+              onPress={onAdd}
+              disabled={item.stock === 0}
+            />
+            {inBill ? (
+              <View style={styles.count} pointerEvents="none">
+                <Text style={styles.countText}>{inBill}</Text>
+              </View>
+            ) : null}
+          </View>
         </View>
       </View>
     </Pressable>
@@ -61,4 +68,19 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.displaySemi, fontSize: 16, lineHeight: 21, color: colors.text },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   price: { fontFamily: fonts.semibold, fontSize: 15, color: colors.primary },
+  count: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 5,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.caramel,
+    borderWidth: 2,
+    borderColor: colors.card,
+  },
+  countText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 13, color: colors.espresso },
 });

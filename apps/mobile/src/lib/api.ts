@@ -1,7 +1,9 @@
 import type {
   ApiError as ApiErrorBody,
+  Bill,
+  BillInput,
   Business,
-  BusinessProfileInput,
+  BusinessUpdateInput,
   Category,
   CategoryInput,
   Item,
@@ -60,7 +62,7 @@ const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export const api = {
   me: () => request<Business>('GET', '/me'),
-  updateMe: (input: BusinessProfileInput) => request<Business>('PATCH', '/me', input),
+  updateMe: (input: BusinessUpdateInput) => request<Business>('PATCH', '/me', input),
   uploadLogo: (uri: string) => uploadImage<Business>('/me/logo', uri),
 
   categories: () => request<Category[]>('GET', '/categories'),
@@ -75,6 +77,7 @@ export const api = {
   deleteItem: (id: string) => request<{ ok: true }>('DELETE', `/items/${id}`),
   uploadItemImage: (id: string, uri: string) => uploadImage<Item>(`/items/${id}/image`, uri),
   changeStock: (id: string, input: StockChangeInput) => request<Item>('POST', `/items/${id}/stock`, input),
+  createBill: (input: BillInput) => request<Bill>('POST', '/bills', input),
 
   movements: (params: { itemId?: string; from?: string; to?: string; cursor?: string; limit?: number }) =>
     request<MovementPage>('GET', `/movements?${toQuery(params)}`),

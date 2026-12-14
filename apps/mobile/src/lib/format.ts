@@ -49,6 +49,10 @@ export const initials = (name: string) =>
     .map((w) => w[0]!.toUpperCase())
     .join('');
 
+/** "Cash", "UPI" or, for a split payment, "Cash + UPI". */
+export const paymentLabel = ({ paidCash, paidUpi }: { paidCash: number; paidUpi: number }) =>
+  paidCash > 0 && paidUpi > 0 ? 'Cash + UPI' : paidUpi > 0 ? 'UPI' : 'Cash';
+
 export type StockLevel = 'out' | 'low' | 'ok';
 export const stockLevel = (item: Pick<Item, 'stock' | 'lowStockThreshold'>): StockLevel =>
   item.stock === 0 ? 'out' : item.stock <= item.lowStockThreshold ? 'low' : 'ok';

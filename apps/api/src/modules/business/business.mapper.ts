@@ -9,5 +9,6 @@ export const toBusiness = (b: Business & { owner: User }): BusinessDto => ({
   email: b.owner.email,
   logoUrl: imageUrl(b.logoPath),
   currency: b.currency,
+  printReceipts: b.printReceipts,
   limits: { maxCategories: b.maxCategories, maxItemsPerCategory: b.maxItemsPerCategory },
 });

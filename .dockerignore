@@ -1,0 +1,15 @@
+# Secrets never go into an image: the server passes them in at run time.
+**/.env
+**/.env.*
+!**/.env.example
+
+**/node_modules
+**/.turbo
+.git
+deploy
+apps/api/generated
+apps/api/test
+
+# The image needs only the mobile app's package.json (for the lockfile check).
+apps/mobile/*
+!apps/mobile/package.json

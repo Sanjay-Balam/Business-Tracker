@@ -2,14 +2,15 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Movement } from '@bt/shared';
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
-import { money, timeOfDay } from '@/lib/format';
+import { money, paymentLabel, timeOfDay } from '@/lib/format';
 import { colors, fonts, radius } from '@/theme';
 import { Text } from './Text';
 
 function describe(m: Movement, currency?: string) {
   if (m.type === 'sale') {
     const sold = -m.quantity;
-    return { text: `Sold ${sold} · ${money(sold * (m.unitPrice ?? 0), currency)}`, color: colors.success, icon: 'arrow-up' as const };
+    const paid = m.bill ? ` · Bill #${m.bill.number} · ${paymentLabel(m.bill)}` : '';
+    return { text: `Sold ${sold} · ${money(sold * (m.unitPrice ?? 0), currency)}${paid}`, color: colors.success, icon: 'arrow-up' as const };
   }
   if (m.type === 'restock') return { text: `Restocked +${m.quantity}`, color: colors.primary, icon: 'add' as const };
   return { text: `Count corrected (${m.quantity > 0 ? '+' : ''}${m.quantity})`, color: colors.warning, icon: 'create-outline' as const };
