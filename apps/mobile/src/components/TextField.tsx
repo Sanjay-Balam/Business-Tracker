@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Controller, type Control, type FieldValues, type Path } from 'react-hook-form';
-import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
-import { colors, fonts, radius } from '@/theme';
+import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
+import { fonts, radius } from '@/theme';
 import type { IconName } from './IconButton';
 import { Text } from './Text';
+import { makeStyles, useColors } from '@/lib/theme';
 
 export type TextFieldProps = TextInputProps & {
   label: string;
@@ -16,6 +17,8 @@ export type TextFieldProps = TextInputProps & {
 };
 
 export function TextField({ label, error, icon, secure, hint, style, onFocus, onBlur, ...input }: TextFieldProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
   return (
@@ -84,7 +87,7 @@ export function FormField<T extends FieldValues>({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { gap: 6 },
   box: {
     minHeight: 54,
@@ -100,4 +103,4 @@ const styles = StyleSheet.create({
   focused: { borderColor: colors.primary },
   invalid: { borderColor: colors.danger },
   input: { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: colors.text, paddingVertical: 14 },
-});
+}));

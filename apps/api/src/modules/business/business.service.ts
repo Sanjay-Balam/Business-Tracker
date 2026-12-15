@@ -1,5 +1,5 @@
 import { businessProfileSchema, type BusinessUpdateInput } from '@bt/shared';
-import type { Business } from '../../../generated/prisma/client.ts';
+import { type Business, Prisma } from '../../../generated/prisma/client.ts';
 import { prisma, type Tx } from '../../lib/prisma.ts';
 import { replaceImage } from '../../lib/storage.ts';
 import { HttpError, notFound } from '../../utils/http-error.ts';
@@ -26,10 +26,10 @@ export async function findOrCreateBusiness({ sub: ownerId, email, user_metadata:
   return { ...business, owner };
 }
 
-export async function updateProfile(business: Business, input: BusinessUpdateInput) {
-  return toBusiness(
-    await prisma.business.update({ where: { id: business.id }, data: input, include: { owner: true } }),
-  );
+export async function updateProfile(business: Business, { theme, ...input }: BusinessUpdateInput) {
+  // A JSON column needs DbNull to store SQL NULL (reset to the default colors).
+  const data = theme === undefined ? input : { ...input, theme: theme ?? Prisma.DbNull };
+  return toBusiness(await prisma.business.update({ where: { id: business.id }, data, include: { owner: true } }));
 }
 
 export function setLogo(business: Business, file: File) {

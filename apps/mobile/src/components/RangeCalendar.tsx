@@ -18,11 +18,12 @@ import {
 } from 'date-fns';
 import { enIN } from 'date-fns/locale';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { formatSpan } from '@/lib/date-range';
-import { colors, fonts, space } from '@/theme';
+import { fonts, space } from '@/theme';
 import { Button } from './Button';
 import { Text } from './Text';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const CELL = 44;
@@ -35,6 +36,8 @@ type Props = {
 
 /** Month calendar for picking a start and an end day. Days after today cannot be picked. */
 export function RangeCalendar({ initial, onApply, onCancel }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const today = startOfDay(new Date());
   const [month, setMonth] = useState(() => startOfMonth(initial.to));
   const [start, setStart] = useState<Date | null>(initial.from);
@@ -140,7 +143,7 @@ export function RangeCalendar({ initial, onApply, onCancel }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { gap: space(2) },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space(2) },
   nav: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.muted },
@@ -155,9 +158,9 @@ const styles = StyleSheet.create({
   daySelected: { backgroundColor: colors.primary },
   dayToday: { borderWidth: 1.5, borderColor: colors.caramel },
   dayText: { fontFamily: fonts.medium, fontSize: 15, color: colors.text },
-  dayTextSelected: { color: colors.white, fontFamily: fonts.bold },
+  dayTextSelected: { color: colors.onPrimary, fontFamily: fonts.bold },
   dayTextFuture: { color: colors.border },
   summary: { textAlign: 'center', marginTop: space(2) },
   actions: { flexDirection: 'row', gap: space(3), marginTop: space(2) },
   action: { flex: 1 },
-});
+}));

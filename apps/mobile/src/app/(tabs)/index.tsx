@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Avatar';
 import { CategoryChip } from '@/components/CategoryChip';
@@ -9,16 +9,21 @@ import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
 import { ItemGrid } from '@/components/ItemGrid';
 import { LoadError } from '@/components/LoadError';
+import { SessionCard } from '@/components/SessionCard';
+import { TodayCard } from '@/components/TodayCard';
 import { Bone, Busy, ItemGridSkeleton } from '@/components/Skeleton';
 import { StatCard } from '@/components/StatCard';
 import { Text } from '@/components/Text';
-import { greeting, money, stockLevel } from '@/lib/format';
+import { greeting, stockLevel } from '@/lib/format';
 import { useCategories, useItems, useMe, useRefresh, useSales } from '@/lib/queries';
-import { colors, fonts, radius, space } from '@/theme';
+import { fonts, radius, space } from '@/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type StockFilter = 'all' | 'low' | 'out';
 
 export default function Home() {
+  const styles = useStyles();
+  const colors = useColors();
   const me = useMe();
   const categories = useCategories();
   const items = useItems();
@@ -103,34 +108,15 @@ export default function Home() {
         />
       </View>
 
-      <Pressable
+      <TodayCard
+        revenue={today?.revenue ?? 0}
+        units={today?.units ?? 0}
+        currency={currency}
+        loading={sales.isPending}
         onPress={() => router.navigate('/activity')}
-        accessibilityRole="button"
-        accessibilityLabel={`Today's sales ${money(today?.revenue ?? 0, currency)}, ${today?.units ?? 0} items sold. Open activity.`}
-        style={({ pressed }) => [styles.today, pressed && { opacity: 0.92 }]}
-      >
-        <View style={styles.todayText}>
-          <Text variant="label" color={colors.caramel}>
-            Today's sales
-          </Text>
-          {sales.isPending ? (
-            <View style={styles.skeletonLines}>
-              <Bone width={140} height={34} style={styles.darkBone} />
-              <Bone width={90} height={12} style={styles.darkBone} />
-            </View>
-          ) : (
-            <>
-              <Text style={styles.todayAmount}>{money(today?.revenue ?? 0, currency)}</Text>
-              <Text variant="caption" color={colors.textOnDark}>
-                {today?.units ?? 0} {today?.units === 1 ? 'item' : 'items'} sold
-              </Text>
-            </>
-          )}
-        </View>
-        <View style={styles.todayIcon}>
-          <Ionicons name="trending-up" size={24} color={colors.espresso} />
-        </View>
-      </Pressable>
+      />
+
+      {me.data?.sessionsEnabled ? <SessionCard /> : null}
 
       <View style={styles.stats}>
         <StatCard icon="cube-outline" value={all.length} label="Products" />
@@ -221,33 +207,15 @@ export default function Home() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   fill: { flex: 1, backgroundColor: colors.bg },
   skeleton: { padding: space(5), gap: space(5) },
   skeletonLines: { gap: space(2) },
   fillRow: { flex: 1 },
   chipRow: { flexDirection: 'row' },
-  darkBone: { backgroundColor: 'rgba(255, 255, 255, 0.14)' },
   header: { gap: space(5), marginBottom: space(1) },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
   greeting: { flex: 1 },
-  today: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: space(5),
-    borderRadius: radius.xl,
-    backgroundColor: colors.espresso,
-  },
-  todayText: { flex: 1, gap: 2 },
-  todayAmount: { fontFamily: fonts.display, fontSize: 34, lineHeight: 42, color: colors.textOnDark },
-  todayIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.caramel,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   stats: { flexDirection: 'row', gap: space(3) },
   search: {
     flexDirection: 'row',
@@ -262,4 +230,4 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.text },
   chips: { gap: space(2), paddingRight: space(5) },
-});
+}));

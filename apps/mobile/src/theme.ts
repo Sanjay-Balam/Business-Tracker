@@ -1,25 +1,4 @@
-/** Warm café palette taken from the reference designs: cream, mocha, espresso. */
-export const colors = {
-  bg: '#F7F0E6',
-  surface: '#FFFBF5',
-  card: '#FFFFFF',
-  muted: '#EFE3D3',
-  border: '#E6D8C6',
-  primary: '#8B5E3C',
-  primaryPressed: '#734C30',
-  espresso: '#2B1D14',
-  caramel: '#C8955F',
-  text: '#2B1D14',
-  textMuted: '#8A7666',
-  textOnDark: '#FBF5EC',
-  success: '#4E7A4A',
-  successBg: '#E5EFDF',
-  warning: '#B8731F',
-  warningBg: '#F8E9D2',
-  danger: '#B3473B',
-  dangerBg: '#F6DEDA',
-  white: '#FFFFFF',
-} as const;
+/** Colors come from the business's theme: `useColors()` and `makeStyles()` in `@/lib/theme`. */
 
 export const fonts = {
   display: 'PlayfairDisplay_700Bold',

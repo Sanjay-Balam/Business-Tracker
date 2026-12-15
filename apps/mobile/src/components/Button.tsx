@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, fonts, radius } from '@/theme';
+import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { fonts, radius } from '@/theme';
 import type { IconName } from './IconButton';
 import { Text } from './Text';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -16,15 +17,10 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-const foreground: Record<Variant, string> = {
-  primary: colors.white,
-  secondary: colors.primary,
-  ghost: colors.primary,
-  danger: colors.danger,
-};
-
 export function Button({ title, onPress, variant = 'primary', icon, loading, disabled, style }: Props) {
-  const fg = foreground[variant];
+  const styles = useStyles();
+  const colors = useColors();
+  const fg = { primary: colors.onPrimary, secondary: colors.primary, ghost: colors.primary, danger: colors.danger }[variant];
   return (
     <Pressable
       accessibilityRole="button"
@@ -51,7 +47,7 @@ export function Button({ title, onPress, variant = 'primary', icon, loading, dis
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   base: {
     minHeight: 54,
     borderRadius: radius.pill,
@@ -65,4 +61,4 @@ const styles = StyleSheet.create({
   secondary: { backgroundColor: colors.muted },
   ghost: { backgroundColor: 'transparent' },
   danger: { backgroundColor: colors.dangerBg },
-});
+}));

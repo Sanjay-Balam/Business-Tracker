@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -9,12 +9,14 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { colors, radius, shadow, space } from '@/theme';
+import { radius, shadow, space } from '@/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type BoneProps = { width?: DimensionValue; height?: DimensionValue; radius?: number; style?: StyleProp<ViewStyle> };
 
 /** A placeholder block that gently pulses while content loads. Without a width it fills its parent. */
 export function Bone({ width, height = 14, radius: r = radius.sm, style }: BoneProps) {
+  const colors = useColors();
   const reduceMotion = useReducedMotion();
   const opacity = useSharedValue(1);
   useEffect(() => {
@@ -37,6 +39,7 @@ export function Busy({ children, style }: { children: ReactNode; style?: StylePr
 
 /** Same shape as ItemCard: square photo, name, price and the round sell button. */
 function ItemCardSkeleton() {
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       <View style={styles.square}>
@@ -56,6 +59,7 @@ function ItemCardSkeleton() {
 
 /** Two-column grid of item cards, matching ItemGrid's spacing. */
 export function ItemGridSkeleton({ rows = 2 }: { rows?: number }) {
+  const styles = useStyles();
   return (
     <View style={styles.grid}>
       {Array.from({ length: rows }, (_, i) => (
@@ -70,6 +74,7 @@ export function ItemGridSkeleton({ rows = 2 }: { rows?: number }) {
 
 /** Rows shaped like MovementRow: thumbnail, two lines of text, amount. */
 export function RowsSkeleton({ count = 4 }: { count?: number }) {
+  const styles = useStyles();
   return (
     <Busy>
       {Array.from({ length: count }, (_, i) => (
@@ -90,6 +95,7 @@ const BAR_HEIGHTS = [45, 70, 55, 90, 60, 100, 75];
 
 /** Bars at the same height as SalesChart, so the card doesn't jump when the data arrives. */
 export function ChartSkeleton() {
+  const styles = useStyles();
   return (
     <Busy style={styles.chart}>
       {BAR_HEIGHTS.map((h, i) => (
@@ -101,7 +107,7 @@ export function ChartSkeleton() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: { flex: 1, backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden', ...shadow },
   square: { aspectRatio: 1 },
   cardBody: { padding: 12, gap: 8 },
@@ -112,4 +118,4 @@ const styles = StyleSheet.create({
   rowBody: { flex: 1, gap: 6 },
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: space(2), height: 136, paddingBottom: 16 },
   barTrack: { flex: 1, height: 120, justifyContent: 'flex-end' },
-});
+}));

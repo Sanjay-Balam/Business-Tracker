@@ -6,7 +6,7 @@ import { createBill } from './bills.service.ts';
 export const billsRoutes = new Elysia({ name: 'routes:bills' }).use(auth).post(
   '/bills',
   async ({ business, body, set }) => {
-    const bill = await createBill(business.id, body);
+    const bill = await createBill(business.id, body, business.sessionsEnabled);
     set.status = 201;
     return bill;
   },

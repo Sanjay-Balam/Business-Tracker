@@ -4,12 +4,12 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { AppTheme } from '@/components/AppTheme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { CartProvider } from '@/lib/cart';
 import { queryClient } from '@/lib/query-client';
-import { colors } from '@/theme';
+import { useColors } from '@/lib/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -25,17 +25,19 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <StatusBar style="dark" />
-        {/* If fonts fail to load, carry on with system fonts rather than a stuck splash screen. */}
-        <CartProvider>
-          <RootStack fontsReady={fontsLoaded || !!fontError} />
-        </CartProvider>
+        <AppTheme>
+          {/* If fonts fail to load, carry on with system fonts rather than a stuck splash screen. */}
+          <CartProvider>
+            <RootStack fontsReady={fontsLoaded || !!fontError} />
+          </CartProvider>
+        </AppTheme>
       </AuthProvider>
     </QueryClientProvider>
   );
 }
 
 function RootStack({ fontsReady }: { fontsReady: boolean }) {
+  const colors = useColors();
   const { ready, signedIn } = useAuth();
   const loaded = fontsReady && ready;
 
@@ -60,11 +62,13 @@ function RootStack({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="category/[id]" />
         <Stack.Screen name="item/[id]" />
+        <Stack.Screen name="session/[id]" />
         <Stack.Screen name="category-form" options={{ presentation: 'modal' }} />
         <Stack.Screen name="item-form" options={{ presentation: 'modal' }} />
         <Stack.Screen name="profile-edit" options={{ presentation: 'modal' }} />
         <Stack.Screen name="checkout" options={{ presentation: 'modal' }} />
         <Stack.Screen name="printer" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="theme" options={{ presentation: 'modal' }} />
         <Stack.Screen
           name="stock"
           options={{

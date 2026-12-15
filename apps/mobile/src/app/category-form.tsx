@@ -12,10 +12,11 @@ import { Text } from '@/components/Text';
 import { FormField } from '@/components/TextField';
 import { ApiError, errorMessage } from '@/lib/api';
 import { useCategories, useMe, useSaveCategory } from '@/lib/queries';
-import { colors } from '@/theme';
+import { useColors } from '@/lib/theme';
 
 /** Create a category, or edit one when `id` is given. */
 export default function CategoryForm() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const me = useMe();
   const categories = useCategories();

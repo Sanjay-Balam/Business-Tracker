@@ -1,12 +1,15 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { Text } from '@/components/Text';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 export default function Welcome() {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.fill}>
       <View style={styles.hero}>
@@ -40,7 +43,7 @@ export default function Welcome() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   fill: { flex: 1, backgroundColor: colors.bg },
   hero: {
     flex: 1.1,
@@ -71,4 +74,4 @@ const styles = StyleSheet.create({
   kicker: { letterSpacing: 2 },
   title: { fontSize: 38, lineHeight: 46 },
   actions: { gap: space(1) },
-});
+}));

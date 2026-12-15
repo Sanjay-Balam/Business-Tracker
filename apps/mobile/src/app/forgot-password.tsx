@@ -10,11 +10,13 @@ import { Text } from '@/components/Text';
 import { FormField } from '@/components/TextField';
 import { authErrorMessage } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
+import { useColors } from '@/lib/theme';
 
 const schema = z.object({ email: z.email('Enter a valid email') });
 
 export default function ForgotPassword() {
+  const colors = useColors();
   const { control, handleSubmit, setError, formState } = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { email: '' },

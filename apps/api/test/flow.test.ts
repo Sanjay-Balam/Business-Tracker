@@ -81,6 +81,42 @@ describe.skipIf(!enabled)('API flow against Supabase', () => {
     expect((await call(0, 'PATCH', '/me', { printReceipts: 'yes' })).status).toBe(400);
   });
 
+  test('the food licence number is optional and can be cleared', async () => {
+    expect((await call(0, 'GET', '/me')).body.foodLicense).toBeNull();
+    expect((await call(0, 'PATCH', '/me', { foodLicense: '12345678901234' })).body.foodLicense).toBe('12345678901234');
+    expect((await call(0, 'PATCH', '/me', { foodLicense: '' })).body.foodLicense).toBeNull();
+    expect((await call(0, 'PATCH', '/me', { foodLicense: '<script>' })).status).toBe(400);
+  });
+
+  test('app colors are per business, refused when unreadable, and reset with null', async () => {
+    const ocean = { primary: '#1F5F8B', secondary: '#7FC1DE', dark: '#0F2433', background: '#EEF4F8', text: '#0F2433' };
+    expect((await call(0, 'GET', '/me')).body.theme).toBeNull();
+    expect((await call(0, 'PATCH', '/me', { theme: ocean })).body.theme).toEqual(ocean);
+    const unreadable = await call(0, 'PATCH', '/me', { theme: { ...ocean, text: '#E8EEF2' } });
+    expect(unreadable.status).toBe(400);
+    expect((await call(0, 'GET', '/me')).body.theme).toEqual(ocean);
+    expect((await call(1, 'GET', '/me')).body.theme).toBeNull();
+    expect((await call(0, 'PATCH', '/me', { theme: null })).body.theme).toBeNull();
+  });
+
+  test('a business that is turned off, or past its end date, can make no requests', async () => {
+    const where = { ownerId: users[1]!.id };
+    expect((await call(1, 'PATCH', '/me', { isActive: false, activeUntil: '2000-01-01T00:00:00Z' })).status).toBe(200);
+    expect(await db.business.findUnique({ where })).toMatchObject({ isActive: true, activeUntil: null }); // the app cannot change them
+
+    await db.business.update({ where, data: { isActive: false } });
+    const off = await call(1, 'GET', '/me');
+    expect(off).toMatchObject({ status: 403, body: { code: 'account_inactive' } });
+    expect((await call(1, 'POST', '/categories', { name: 'Blocked' })).status).toBe(403);
+    expect((await call(0, 'GET', '/me')).status).toBe(200); // other businesses are not affected
+
+    await db.business.update({ where, data: { isActive: true, activeUntil: new Date(Date.now() - 1000) } });
+    expect((await call(1, 'GET', '/me')).status).toBe(403);
+    await db.business.update({ where, data: { activeUntil: new Date(Date.now() + 3_600_000) } });
+    expect((await call(1, 'GET', '/me')).status).toBe(200);
+    await db.business.update({ where, data: { activeUntil: null } });
+  });
+
   test('category names are unique regardless of case and spacing', async () => {
     const created = await call(0, 'POST', '/categories', { name: 'Cheesecakes' });
     expect(created.status).toBe(201);
@@ -192,5 +228,64 @@ describe.skipIf(!enabled)('API flow against Supabase', () => {
     expect((await call(0, 'GET', '/movements')).body.movements).toHaveLength(5);
     // The name is free again once archived.
     expect((await call(0, 'POST', '/categories', { name: 'Cheesecakes' })).status).toBe(201);
+  });
+
+  test('daily sessions: stock changes need an open session; ending records every item and can clear leftovers', async () => {
+    const category = await call(1, 'POST', '/categories', { name: 'Cakes' });
+    const add = (name: string, stock: number) =>
+      call(1, 'POST', '/items', { categoryId: category.body.id, name, price: 100, stock, lowStockThreshold: 0 });
+    const cake = (await add('Cake', 5)).body;
+    const tart = (await add('Tart', 2)).body;
+    const sell = (itemId: string, quantity: number) =>
+      call(1, 'POST', '/bills', { lines: [{ itemId, quantity }], payment: { method: 'cash' } });
+
+    // Off by default: selling works without a session, and a session cannot be started.
+    expect((await sell(cake.id, 1)).status).toBe(201); // cake 4
+    expect((await call(1, 'POST', '/sessions')).status).toBe(422);
+
+    expect((await call(1, 'PATCH', '/me', { sessionsEnabled: true })).body.sessionsEnabled).toBe(true);
+    expect(await sell(cake.id, 1)).toMatchObject({ status: 409, body: { code: 'no_open_session' } });
+    expect((await call(1, 'POST', `/items/${cake.id}/stock`, { type: 'restock', quantity: 1 })).status).toBe(409);
+    expect((await call(1, 'PATCH', `/items/${cake.id}`, { price: 110 })).status).toBe(200); // menu edits still work
+
+    const started = await call(1, 'POST', '/sessions');
+    expect(started.status).toBe(201);
+    expect((await call(1, 'POST', '/sessions')).status).toBe(409);
+    expect((await call(1, 'GET', '/sessions/current')).body.session.id).toBe(started.body.id);
+
+    expect((await sell(cake.id, 2)).status).toBe(201); // cake 2
+    expect((await sell(tart.id, 2)).status).toBe(201); // tart 0
+    expect((await call(1, 'POST', `/items/${cake.id}/stock`, { type: 'restock', quantity: 3 })).status).toBe(200); // cake 5
+
+    const ended = await call(1, 'POST', '/sessions/current/end');
+    expect(ended.status).toBe(200);
+    expect(ended.body).toMatchObject({ soldOut: 1, leftover: 1, unitsSold: 4, leftoversCleared: false });
+    expect(ended.body.items).toEqual([
+      { itemId: cake.id, name: 'Cake', price: 110, sold: 2, restocked: 3, adjusted: 0, stockLeft: 5 },
+      { itemId: tart.id, name: 'Tart', price: 100, sold: 2, restocked: 0, adjusted: 0, stockLeft: 0 },
+    ]);
+    expect((await call(1, 'GET', '/sessions/current')).body.session).toBeNull();
+    expect((await sell(cake.id, 1)).status).toBe(409);
+    expect((await call(1, 'GET', '/items')).body.map((i: any) => i.stock)).toEqual([5, 0]); // carried forward
+
+    // With leftovers cleared, ending sets stock to 0 and records it.
+    await call(1, 'PATCH', '/me', { clearLeftovers: true });
+    expect((await call(1, 'POST', '/sessions')).status).toBe(201);
+    expect((await sell(cake.id, 1)).status).toBe(201); // cake 4
+    const cleared = await call(1, 'POST', '/sessions/current/end');
+    expect(cleared.body).toMatchObject({ leftoversCleared: true, soldOut: 1, leftover: 1, unitsSold: 1 });
+    expect(cleared.body.items[0]).toMatchObject({ itemId: cake.id, sold: 1, stockLeft: 4 });
+    expect((await call(1, 'GET', '/items')).body.map((i: any) => i.stock)).toEqual([0, 0]);
+    expect((await call(1, 'GET', `/movements?itemId=${cake.id}`)).body.movements[0]).toMatchObject({
+      type: 'clear',
+      quantity: -4,
+      stockAfter: 0,
+    });
+
+    // History: newest first, with details; another business cannot read it.
+    const list = await call(1, 'GET', '/sessions');
+    expect(list.body.sessions.map((s: any) => s.id)).toEqual([cleared.body.id, ended.body.id]);
+    expect((await call(1, 'GET', `/sessions/${ended.body.id}`)).body.items).toHaveLength(2);
+    expect((await call(0, 'GET', `/sessions/${ended.body.id}`)).status).toBe(404);
   });
 });

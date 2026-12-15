@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Switch, View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import type { IconName } from '@/components/IconButton';
 import { LoadError } from '@/components/LoadError';
@@ -11,11 +11,14 @@ import { Text } from '@/components/Text';
 import { errorMessage } from '@/lib/api';
 import { pickImage } from '@/lib/pick-image';
 import { usePrinterSettings } from '@/lib/printer';
-import { useCategories, useItems, useMe, useRefresh, useSetPrintReceipts, useUpdateProfile } from '@/lib/queries';
+import { type Settings, useCategories, useItems, useMe, useRefresh, useSaveSettings, useUpdateProfile } from '@/lib/queries';
 import { supabase } from '@/lib/supabase';
-import { colors, fonts, radius, shadow, space } from '@/theme';
+import { fonts, radius, shadow, space } from '@/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 function Row({ icon, label, onPress, danger }: { icon: IconName; label: string; onPress: () => void; danger?: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const color = danger ? colors.danger : colors.text;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
@@ -26,7 +29,33 @@ function Row({ icon, label, onPress, danger }: { icon: IconName; label: string; 
   );
 }
 
+type SettingProps = { icon: IconName; label: string; caption: string; value: boolean; onChange: (on: boolean) => void };
+
+/** One on/off business setting: icon, label, explanation and a switch. */
+function SettingSwitch({ icon, label, caption, value, onChange }: SettingProps) {
+  const styles = useStyles();
+  const colors = useColors();
+  return (
+    <View style={styles.row}>
+      <Ionicons name={icon} size={20} color={colors.text} />
+      <View style={styles.switchText}>
+        <Text style={styles.rowLabel}>{label}</Text>
+        <Text variant="caption">{caption}</Text>
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ false: colors.border, true: colors.caramel }}
+        thumbColor={value ? colors.primary : colors.white}
+        accessibilityLabel={label}
+      />
+    </View>
+  );
+}
+
 function Meter({ label, used, max }: { label: string; used: number; max: number }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.meter} accessibilityLabel={`${label}: ${used} of ${max}`}>
       <View style={styles.meterTop}>
@@ -43,11 +72,13 @@ function Meter({ label, used, max }: { label: string; used: number; max: number 
 }
 
 export default function Profile() {
+  const styles = useStyles();
+  const colors = useColors();
   const me = useMe();
   const categories = useCategories();
   const items = useItems();
   const update = useUpdateProfile();
-  const printSetting = useSetPrintReceipts();
+  const saveSettings = useSaveSettings();
   const printer = usePrinterSettings();
   const refresh = useRefresh(me);
 
@@ -102,6 +133,9 @@ export default function Profile() {
     }
   };
 
+  const save = (settings: Settings) =>
+    saveSettings.mutate(settings, { onError: (error) => Alert.alert("Couldn't save the setting", errorMessage(error)) });
+
   const signOut = () =>
     Alert.alert('Sign out?', 'You can sign back in at any time.', [
       { text: 'Cancel', style: 'cancel' },
@@ -114,7 +148,7 @@ export default function Profile() {
         <Pressable onPress={changeLogo} accessibilityRole="button" accessibilityLabel="Change logo">
           <Avatar name={business.name} uri={business.logoUrl} size={104} />
           <View style={styles.editBadge}>
-            {update.isPending ? <ActivityIndicator size="small" color={colors.white} /> : <Ionicons name="camera" size={16} color={colors.white} />}
+            {update.isPending ? <ActivityIndicator size="small" color={colors.onPrimary} /> : <Ionicons name="camera" size={16} color={colors.onPrimary} />}
           </View>
         </Pressable>
         <Text variant="title" style={styles.centerText}>
@@ -132,22 +166,13 @@ export default function Profile() {
       </View>
 
       <View style={styles.card}>
-        <View style={styles.row}>
-          <Ionicons name="print-outline" size={20} color={colors.text} />
-          <View style={styles.switchText}>
-            <Text style={styles.rowLabel}>Print receipts</Text>
-            <Text variant="caption">After every bill, on a Bluetooth receipt printer.</Text>
-          </View>
-          <Switch
-            value={business.printReceipts}
-            onValueChange={(on) =>
-              printSetting.mutate(on, { onError: (error) => Alert.alert("Couldn't save the setting", errorMessage(error)) })
-            }
-            trackColor={{ false: colors.border, true: colors.caramel }}
-            thumbColor={business.printReceipts ? colors.primary : colors.white}
-            accessibilityLabel="Print receipts"
-          />
-        </View>
+        <SettingSwitch
+          icon="print-outline"
+          label="Print receipts"
+          caption="After every bill, on a Bluetooth receipt printer."
+          value={business.printReceipts}
+          onChange={(printReceipts) => save({ printReceipts })}
+        />
         {business.printReceipts ? (
           <>
             <View style={styles.divider} />
@@ -161,7 +186,35 @@ export default function Profile() {
       </View>
 
       <View style={styles.card}>
+        <SettingSwitch
+          icon="time-outline"
+          label="Daily sessions"
+          caption="Start and end each day from Home. Selling and stock changes work only while a session is open."
+          value={business.sessionsEnabled}
+          onChange={(sessionsEnabled) => save({ sessionsEnabled })}
+        />
+        {business.sessionsEnabled ? (
+          <>
+            <View style={styles.divider} />
+            <SettingSwitch
+              icon="trash-bin-outline"
+              label="Clear leftovers when the session ends"
+              caption={
+                business.clearLeftovers
+                  ? 'Unsold stock is recorded, then set to 0. The next session starts from 0.'
+                  : 'Unsold stock is recorded and carries over to the next session.'
+              }
+              value={business.clearLeftovers}
+              onChange={(clearLeftovers) => save({ clearLeftovers })}
+            />
+          </>
+        ) : null}
+      </View>
+
+      <View style={styles.card}>
         <Row icon="create-outline" label="Edit business details" onPress={() => router.push('/profile-edit')} />
+        <View style={styles.divider} />
+        <Row icon="color-palette-outline" label="App colors" onPress={() => router.push('/theme')} />
         <View style={styles.divider} />
         <Row icon="log-out-outline" label="Sign out" onPress={signOut} danger />
       </View>
@@ -173,7 +226,7 @@ export default function Profile() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   skeleton: { gap: space(5) },
   hero: { alignItems: 'center', gap: space(1), paddingTop: space(4) },
   editBadge: {
@@ -199,4 +252,4 @@ const styles = StyleSheet.create({
   rowLabel: { flex: 1, fontFamily: fonts.medium, fontSize: 16 },
   switchText: { flex: 1, gap: 2 },
   divider: { height: 1, backgroundColor: colors.border },
-});
+}));

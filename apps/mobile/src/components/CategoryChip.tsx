@@ -1,13 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { colors, fonts, radius } from '@/theme';
+import { Pressable, View } from 'react-native';
+import { fonts, radius } from '@/theme';
 import { Text } from './Text';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type Props = { label: string; imageUrl?: string | null; selected: boolean; onPress: () => void; count?: number };
 
 /** Pill with a small round photo; filled brown when selected (reference design 3). */
 export function CategoryChip({ label, imageUrl, selected, onPress, count }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
@@ -19,10 +22,10 @@ export function CategoryChip({ label, imageUrl, selected, onPress, count }: Prop
         {imageUrl ? (
           <Image source={imageUrl} style={styles.thumbImage} contentFit="cover" />
         ) : (
-          <Ionicons name="grid-outline" size={14} color={selected ? colors.white : colors.primary} />
+          <Ionicons name="grid-outline" size={14} color={selected ? colors.onPrimary : colors.primary} />
         )}
       </View>
-      <Text style={[styles.label, selected && { color: colors.white }]} numberOfLines={1}>
+      <Text style={[styles.label, selected && { color: colors.onPrimary }]} numberOfLines={1}>
         {label}
         {count !== undefined ? ` · ${count}` : ''}
       </Text>
@@ -30,7 +33,7 @@ export function CategoryChip({ label, imageUrl, selected, onPress, count }: Prop
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -55,4 +58,4 @@ const styles = StyleSheet.create({
   },
   thumbImage: { width: 32, height: 32 },
   label: { fontFamily: fonts.medium, fontSize: 14, color: colors.text, maxWidth: 160 },
-});
+}));

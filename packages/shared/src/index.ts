@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { type Theme, themeSchema } from './theme';
+
+export * from './theme';
 
 /* ---------- Images ---------- */
 
@@ -16,6 +19,13 @@ export const businessProfileSchema = z.object({
     .string()
     .trim()
     .regex(/^\+?[0-9][0-9 -]{6,18}$/, 'Enter a valid phone number'),
+  /** Food licence (FSSAI) number, printed on receipts. Empty clears it. */
+  foodLicense: z
+    .string()
+    .trim()
+    .max(30, 'Keep it under 30 characters')
+    .regex(/^[A-Za-z0-9 /-]*$/, 'Use letters and numbers only')
+    .optional(),
 });
 export type BusinessProfileInput = z.infer<typeof businessProfileSchema>;
 
@@ -23,6 +33,12 @@ export type BusinessProfileInput = z.infer<typeof businessProfileSchema>;
 export const businessUpdateSchema = businessProfileSchema.partial().extend({
   /** Print a receipt on the Bluetooth printer after every bill. */
   printReceipts: z.boolean().optional(),
+  /** Start and end each trading day; stock changes need an open session. */
+  sessionsEnabled: z.boolean().optional(),
+  /** Ending a session sets every leftover item to 0. */
+  clearLeftovers: z.boolean().optional(),
+  /** The business's app colors; null goes back to the default Café look. */
+  theme: themeSchema.nullable().optional(),
 });
 export type BusinessUpdateInput = z.infer<typeof businessUpdateSchema>;
 
@@ -55,8 +71,12 @@ export type ItemInput = z.infer<typeof itemInputSchema>;
 export const itemUpdateSchema = itemInputSchema.omit({ stock: true }).partial();
 export type ItemUpdateInput = z.infer<typeof itemUpdateSchema>;
 
+/** What the app can post. `clear` (leftovers set to 0 when a session ends) is written only by the server. */
 export const MOVEMENT_TYPES = ['sale', 'restock', 'adjustment'] as const;
-export type MovementType = (typeof MOVEMENT_TYPES)[number];
+export type MovementType = (typeof MOVEMENT_TYPES)[number] | 'clear';
+
+/** The most stock that can be added in one entry. */
+export const MAX_RESTOCK = 100;
 
 /** sale / restock: quantity is how many. adjustment: quantity is the exact new count. */
 export const stockChangeSchema = z
@@ -67,6 +87,10 @@ export const stockChangeSchema = z
   .refine((d) => d.type === 'adjustment' || d.quantity > 0, {
     path: ['quantity'],
     message: 'Must be at least 1',
+  })
+  .refine((d) => d.type !== 'restock' || d.quantity <= MAX_RESTOCK, {
+    path: ['quantity'],
+    message: `Add up to ${MAX_RESTOCK} at a time`,
   });
 export type StockChangeInput = z.infer<typeof stockChangeSchema>;
 
@@ -100,10 +124,15 @@ export type Business = {
   id: string;
   name: string;
   phone: string;
+  foodLicense: string | null;
   email: string;
   logoUrl: string | null;
   currency: string;
   printReceipts: boolean;
+  sessionsEnabled: boolean;
+  clearLeftovers: boolean;
+  /** null = the default Café colors. */
+  theme: Theme | null;
   limits: { maxCategories: number; maxItemsPerCategory: number };
 };
 
@@ -150,6 +179,34 @@ export type Bill = {
 };
 
 export type MovementPage = { movements: Movement[]; nextCursor: string | null };
+
+/** A trading day. `closedAt` is null while it is open; the counts are filled in once it ends. */
+export type DaySession = {
+  id: string;
+  openedAt: string;
+  closedAt: string | null;
+  leftoversCleared: boolean;
+  /** Items with 0 left when the session ended. */
+  soldOut: number;
+  /** Items with stock left when the session ended. */
+  leftover: number;
+  unitsSold: number;
+};
+
+/** Every item's stock when the session ended. Opening stock = stockLeft - restocked - adjusted + sold. */
+export type DaySessionItem = {
+  itemId: string;
+  name: string;
+  price: number;
+  sold: number;
+  restocked: number;
+  adjusted: number;
+  stockLeft: number;
+};
+
+export type DaySessionDetail = DaySession & { items: DaySessionItem[] };
+
+export type DaySessionPage = { sessions: DaySession[]; nextCursor: string | null };
 
 export type SalesDay = { day: string; units: number; revenue: number };
 

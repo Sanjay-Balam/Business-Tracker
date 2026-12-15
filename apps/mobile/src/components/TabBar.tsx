@@ -6,7 +6,8 @@ import { Pressable, StyleSheet, View, type ViewProps } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/Text';
-import { colors, fonts, space } from '@/theme';
+import { fonts, space } from '@/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -14,6 +15,7 @@ const slide = LinearTransition.springify().damping(18).stiffness(180);
 
 /** Floating espresso pill with a glossy top highlight. Used as the child of expo-router/ui's TabList. */
 export function TabBar({ children, style, ...props }: ViewProps) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     // TabList passes its own row layout in `style`; ours goes last so the bar spans the full width.
@@ -33,6 +35,8 @@ type TabButtonProps = Omit<TabTriggerSlotProps, 'ref' | 'style'> & { label: stri
 
 /** One tab. TabTrigger (asChild) passes isFocused and the press handler. */
 export function TabButton({ label, icon, iconFocused, isFocused, onPress, ...props }: TabButtonProps) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     // The animated wrapper resizes smoothly when the label appears, so the active chip slides between tabs.
     <Animated.View layout={slide} style={[styles.tab, isFocused && styles.tabActive]}>
@@ -49,7 +53,7 @@ export function TabButton({ label, icon, iconFocused, isFocused, onPress, ...pro
         hitSlop={6}
         style={[styles.press, isFocused && styles.pressActive]}
       >
-        <Ionicons name={isFocused ? iconFocused : icon} size={21} color={isFocused ? colors.espresso : INACTIVE} />
+        <Ionicons name={isFocused ? iconFocused : icon} size={21} color={isFocused ? colors.onSecondary : `${colors.textOnDark}9E`} />
         {isFocused && (
           <Animated.View entering={FadeIn.duration(180)}>
             <Text style={styles.label} numberOfLines={1}>
@@ -62,10 +66,9 @@ export function TabButton({ label, icon, iconFocused, isFocused, onPress, ...pro
   );
 }
 
-const INACTIVE = 'rgba(251,245,236,0.62)'; // textOnDark at 62%: readable on espresso, clearly secondary
 const BAR_HEIGHT = 64;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   dock: {
     flexDirection: 'column',
     alignItems: 'stretch',
@@ -76,7 +79,7 @@ const styles = StyleSheet.create({
   shadow: {
     borderRadius: BAR_HEIGHT / 2,
     backgroundColor: colors.espresso,
-    shadowColor: '#2B1D14',
+    shadowColor: colors.espresso,
     shadowOpacity: 0.28,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 10 },
@@ -125,5 +128,5 @@ const styles = StyleSheet.create({
     height: 24,
     backgroundColor: 'rgba(255,255,255,0.16)',
   },
-  label: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: colors.espresso },
-});
+  label: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: colors.onSecondary },
+}));

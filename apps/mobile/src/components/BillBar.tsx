@@ -1,15 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useBill } from '@/lib/cart';
 import { money } from '@/lib/format';
 import { useMe } from '@/lib/queries';
-import { colors, fonts, radius, space } from '@/theme';
+import { fonts, radius, space } from '@/theme';
 import { Text } from './Text';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /** "🧾 3 items · ₹480 ›", opens the bill. Shown only while the bill has items. */
 export function BillBar({ style }: { style?: StyleProp<ViewStyle> }) {
+  const styles = useStyles();
+  const colors = useColors();
   const bill = useBill();
   const me = useMe();
   if (!bill.units) return null;
@@ -24,7 +27,7 @@ export function BillBar({ style }: { style?: StyleProp<ViewStyle> }) {
         style={({ pressed }) => [styles.bar, pressed && styles.pressed]}
       >
         <View style={styles.icon}>
-          <Ionicons name="receipt-outline" size={16} color={colors.espresso} />
+          <Ionicons name="receipt-outline" size={16} color={colors.onSecondary} />
         </View>
         <Text style={styles.summary} numberOfLines={1}>
           {summary}
@@ -35,7 +38,7 @@ export function BillBar({ style }: { style?: StyleProp<ViewStyle> }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   bar: {
     alignSelf: 'center',
     flexDirection: 'row',
@@ -57,4 +60,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.caramel,
   },
   summary: { fontFamily: fonts.semibold, fontSize: 14, color: colors.textOnDark },
-});
+}));

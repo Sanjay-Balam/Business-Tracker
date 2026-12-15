@@ -4,6 +4,7 @@ import { replaceImage } from '../../lib/storage.ts';
 import { HttpError, notFound } from '../../utils/http-error.ts';
 import { nameKey } from '../../utils/name-key.ts';
 import { lockBusiness } from '../business/business.service.ts';
+import { assertSessionOpen } from '../sessions/sessions.service.ts';
 import { toItem } from './items.mapper.ts';
 
 /** Call with the business row already locked (lockBusiness), so the count cannot change underneath. */
@@ -71,7 +72,7 @@ export async function setItemImage(businessId: string, id: string, file: File) {
 }
 
 /** Sell, restock or set an exact count, and record the movement in the same transaction. */
-export async function changeStock(businessId: string, id: string, input: StockChangeInput) {
+export async function changeStock(businessId: string, id: string, input: StockChangeInput, requireSession = false) {
   const item = await prisma.$transaction(async (tx) => {
     // Row lock: two sales at the same moment are applied one after the other.
     const [row] = await tx.$queryRaw<{ stock: number }[]>`
@@ -79,6 +80,7 @@ export async function changeStock(businessId: string, id: string, input: StockCh
       WHERE id = ${id}::uuid AND business_id = ${businessId}::uuid AND archived_at IS NULL
       FOR UPDATE`;
     if (!row) throw notFound('Item');
+    if (requireSession) await assertSessionOpen(tx, businessId);
 
     const delta =
       input.type === 'sale' ? -input.quantity : input.type === 'restock' ? input.quantity : input.quantity - row.stock;

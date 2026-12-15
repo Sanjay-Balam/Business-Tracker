@@ -1,11 +1,14 @@
 import { Image } from 'expo-image';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { initials } from '@/lib/format';
-import { colors, fonts } from '@/theme';
+import { fonts } from '@/theme';
 import { Text } from './Text';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /** Business logo, or the business initials when there is no logo yet. */
 export function Avatar({ name, uri, size = 48 }: { name: string; uri?: string | null; size?: number }) {
+  const styles = useStyles();
+  const colors = useColors();
   const box = { width: size, height: size, borderRadius: size / 2 };
   if (uri) return <Image source={uri} style={[box, styles.image]} contentFit="cover" accessibilityLabel={`${name} logo`} />;
   return (
@@ -15,7 +18,7 @@ export function Avatar({ name, uri, size = 48 }: { name: string; uri?: string | 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   image: { backgroundColor: colors.muted },
   fallback: { backgroundColor: colors.muted, alignItems: 'center', justifyContent: 'center' },
-});
+}));

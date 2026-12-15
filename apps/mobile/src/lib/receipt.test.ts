@@ -14,7 +14,7 @@ const bill: Bill = {
     { itemId: 'b', name: 'Brownie', quantity: 1, unitPrice: 100 },
   ],
 };
-const business = { name: 'Why so creamy', phone: '+91 98765 43210', currency: 'INR' };
+const business = { name: 'Why so creamy', phone: '+91 98765 43210', foodLicense: null, currency: 'INR' };
 const texts = (paper: 58 | 80) => receiptLines(bill, business, paper).map((l) => l.text);
 
 describe('receipt', () => {
@@ -43,6 +43,12 @@ describe('receipt', () => {
     const t = receiptLines({ ...bill, paidCash: 601, paidUpi: 0 }, business, 58).map((l) => l.text);
     expect(t.some((l) => l.startsWith('Paid in cash'))).toBe(true);
     expect(t.some((l) => l.startsWith('Paid by UPI'))).toBe(false);
+  });
+
+  test('the food licence number is printed only when set', () => {
+    expect(texts(58).some((l) => l.includes('Lic. No.'))).toBe(false);
+    const t = receiptLines(bill, { ...business, foodLicense: '12345678901234' }, 58).map((l) => l.text);
+    expect(t[2]).toBe('FSSAI Lic. No. 12345678901234');
   });
 
   test('text is made printable', () => {

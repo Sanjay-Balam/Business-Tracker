@@ -2,8 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { pickImage } from '@/lib/pick-image';
-import { colors, radius } from '@/theme';
+import { radius } from '@/theme';
 import { Text } from './Text';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type Props = {
   uri?: string | null;
@@ -15,6 +16,8 @@ type Props = {
 
 /** Tap to take or choose a photo. Shows the current photo, or a placeholder. */
 export function ImageField({ uri, onChange, shape = 'square', size = 140, label = 'Add photo' }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const rounded = shape === 'circle' ? size / 2 : radius.lg;
   const pick = async () => {
     const picked = await pickImage(shape === 'circle' ? [1, 1] : [4, 3]);
@@ -43,14 +46,14 @@ export function ImageField({ uri, onChange, shape = 'square', size = 140, label 
       )}
       {uri ? (
         <View style={styles.badge}>
-          <Ionicons name="pencil" size={14} color={colors.white} />
+          <Ionicons name="pencil" size={14} color={colors.onPrimary} />
         </View>
       ) : null}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   box: {
     alignSelf: 'center',
     backgroundColor: colors.muted,
@@ -72,4 +75,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

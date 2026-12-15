@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { Header } from '@/components/Header';
@@ -18,7 +18,8 @@ import { useBill } from '@/lib/cart';
 import { money, parsePrice, paymentLabel } from '@/lib/format';
 import { printReceipt, usePrinterSettings } from '@/lib/printer';
 import { useCreateBill, useMe } from '@/lib/queries';
-import { colors, fonts, radius, shadow, space } from '@/theme';
+import { fonts, radius, shadow, space } from '@/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const METHODS: { value: PaymentMethod; label: string }[] = [
   { value: 'cash', label: 'Cash' },
@@ -28,6 +29,8 @@ const METHODS: { value: PaymentMethod; label: string }[] = [
 
 /** The bill: change quantities, choose how the customer paid, complete the sale (and print the receipt). */
 export default function Checkout() {
+  const styles = useStyles();
+  const colors = useColors();
   const bill = useBill();
   const me = useMe();
   const printer = usePrinterSettings();
@@ -230,7 +233,7 @@ export default function Checkout() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: { padding: space(5), gap: space(4), borderRadius: radius.xl, backgroundColor: colors.card, ...shadow },
   line: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
   thumb: { width: 48, height: 48, borderRadius: radius.sm, backgroundColor: colors.muted },
@@ -256,4 +259,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.success,
   },
-});
+}));

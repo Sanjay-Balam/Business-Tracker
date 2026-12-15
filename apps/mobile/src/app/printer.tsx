@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Header } from '@/components/Header';
 import { IconButton } from '@/components/IconButton';
@@ -22,10 +22,13 @@ import {
 } from '@/lib/printer';
 import { useMe } from '@/lib/queries';
 import { testBill, type PaperWidth } from '@/lib/receipt';
-import { colors, fonts, radius, shadow, space } from '@/theme';
+import { fonts, radius, shadow, space } from '@/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /** Finds Bluetooth printers by itself (paired ones at once, nearby ones by searching); tap one to use it. */
 export default function PrinterSetup() {
+  const styles = useStyles();
+  const colors = useColors();
   const me = useMe();
   const settings = usePrinterSettings();
   const save = useSavePrinterSettings();
@@ -169,7 +172,7 @@ export default function PrinterSetup() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: { padding: space(5), gap: space(3), borderRadius: radius.xl, backgroundColor: colors.card, ...shadow },
   sectionTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
   searching: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
@@ -194,4 +197,4 @@ const styles = StyleSheet.create({
   deviceOn: { borderColor: colors.primary, backgroundColor: colors.surface },
   deviceText: { flex: 1 },
   deviceName: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
-});
+}));

@@ -32,7 +32,7 @@ export const itemsRoutes = new Elysia({ name: 'routes:items' })
     params: idParams,
     body: imageBody,
   })
-  .post('/items/:id/stock', ({ business, params, body }) => changeStock(business.id, params.id, body), {
+  .post('/items/:id/stock', ({ business, params, body }) => changeStock(business.id, params.id, body, business.sessionsEnabled), {
     params: idParams,
     body: stockChangeSchema,
   });

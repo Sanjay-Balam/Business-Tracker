@@ -3,8 +3,9 @@ import { router } from 'expo-router';
 import type { ReactElement } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useAddToBill, useCart } from '@/lib/cart';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
 import { ItemCard } from './ItemCard';
+import { useColors } from '@/lib/theme';
 
 type Props = {
   items: Item[];
@@ -17,6 +18,7 @@ type Props = {
 
 /** Two-column product grid; tapping a card opens it, the round button adds one to the bill. */
 export function ItemGrid({ items, currency, header, empty, refreshing, onRefresh }: Props) {
+  const colors = useColors();
   // Pad odd lists so the last card keeps its half width.
   const data: (Item | null)[] = items.length % 2 ? [...items, null] : items;
   const cart = useCart();

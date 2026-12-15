@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, shadow } from '@/theme';
+import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
+import { shadow } from '@/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -17,7 +18,9 @@ type Props = {
 
 /** Round icon button. `label` is read by screen readers, since there is no visible text. */
 export function IconButton({ icon, label, onPress, variant = 'surface', size = 44, disabled, style }: Props) {
-  const fg = variant === 'surface' ? colors.text : colors.white;
+  const styles = useStyles();
+  const colors = useColors();
+  const fg = variant === 'surface' ? colors.text : variant === 'primary' ? colors.onPrimary : colors.white;
   return (
     <Pressable
       accessibilityRole="button"
@@ -40,9 +43,9 @@ export function IconButton({ icon, label, onPress, variant = 'surface', size = 4
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   base: { alignItems: 'center', justifyContent: 'center' },
   surface: { backgroundColor: colors.card, ...shadow },
   primary: { backgroundColor: colors.primary },
-  overlay: { backgroundColor: 'rgba(43,29,20,0.45)' },
-});
+  overlay: { backgroundColor: `${colors.espresso}73` },
+}));

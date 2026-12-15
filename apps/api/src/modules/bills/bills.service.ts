@@ -3,15 +3,17 @@ import { Prisma } from '../../../generated/prisma/client.ts';
 import { prisma } from '../../lib/prisma.ts';
 import { HttpError, notFound } from '../../utils/http-error.ts';
 import { lockBusiness } from '../business/business.service.ts';
+import { assertSessionOpen } from '../sessions/sessions.service.ts';
 import { toBill } from './bills.mapper.ts';
 import { MAX_TOTAL_PAISE, splitPayment, toRupees } from './bills.payment.ts';
 
 /** Sells every line, records the payment and numbers the bill, all or nothing. */
-export async function createBill(businessId: string, input: BillInput): Promise<Bill> {
+export async function createBill(businessId: string, input: BillInput, requireSession = false): Promise<Bill> {
   return prisma.$transaction(
     async (tx) => {
       // One bill at a time per business, so bill numbers never clash.
       await lockBusiness(tx, businessId);
+      if (requireSession) await assertSessionOpen(tx, businessId);
 
       const ids = input.lines.map((l) => l.itemId);
       // Same row locks as changeStock: a sale elsewhere waits until this bill is done.

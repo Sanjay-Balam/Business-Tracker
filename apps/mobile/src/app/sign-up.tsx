@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Header } from '@/components/Header';
 import { ImageField } from '@/components/ImageField';
@@ -12,10 +12,13 @@ import { Text } from '@/components/Text';
 import { FormField } from '@/components/TextField';
 import { authErrorMessage, uploadSignUpLogo, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { colors, fonts, radius, space } from '@/theme';
+import { fonts, radius, space } from '@/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 /** Two steps: (1) the business, (2) the owner's account. */
 export default function SignUp() {
+  const styles = useStyles();
+  const colors = useColors();
   const { setHold } = useAuth();
   const [step, setStep] = useState<1 | 2>(1);
   const [logoUri, setLogoUri] = useState<string | null>(null);
@@ -104,7 +107,7 @@ export default function SignUp() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   progress: { flexDirection: 'row', gap: space(2) },
   bar: { flex: 1, height: 5, borderRadius: radius.pill, backgroundColor: colors.muted },
   barOn: { backgroundColor: colors.primary },
@@ -113,4 +116,4 @@ const styles = StyleSheet.create({
   form: { gap: space(4) },
   back: { alignItems: 'center' },
   link: { fontFamily: fonts.semibold, color: colors.primary },
-});
+}));

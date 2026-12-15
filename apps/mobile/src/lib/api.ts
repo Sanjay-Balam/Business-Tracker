@@ -6,6 +6,9 @@ import type {
   BusinessUpdateInput,
   Category,
   CategoryInput,
+  DaySession,
+  DaySessionDetail,
+  DaySessionPage,
   Item,
   ItemInput,
   ItemUpdateInput,
@@ -84,6 +87,12 @@ export const api = {
   /** Either the last `days` days, or the calendar days `from`..`to` (YYYY-MM-DD, both included). */
   sales: (params: { days: number } | { from: string; to: string }) =>
     request<SalesDay[]>('GET', `/sales?${toQuery({ ...params, tz: timeZone })}`),
+
+  currentSession: () => request<{ session: DaySession | null }>('GET', '/sessions/current'),
+  startSession: () => request<DaySession>('POST', '/sessions'),
+  endSession: () => request<DaySessionDetail>('POST', '/sessions/current/end'),
+  sessions: (cursor?: string) => request<DaySessionPage>('GET', `/sessions?${toQuery({ cursor })}`),
+  session: (id: string) => request<DaySessionDetail>('GET', `/sessions/${id}`),
 };
 
 function toQuery(params: Record<string, string | number | undefined>) {

@@ -1,17 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Item } from '@bt/shared';
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { money } from '@/lib/format';
-import { colors, fonts, radius, shadow } from '@/theme';
+import { fonts, radius, shadow } from '@/theme';
 import { IconButton } from './IconButton';
 import { StockBadge } from './StockBadge';
 import { Text } from './Text';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type Props = { item: Item; currency?: string; inBill: number; onPress: () => void; onAdd: () => void };
 
 /** Photo-on-top product card with a quick "add one to the bill" button (reference designs 2 and 3). */
 export function ItemCard({ item, currency, inBill, onPress, onAdd }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
@@ -58,7 +61,7 @@ export function ItemCard({ item, currency, inBill, onPress, onAdd }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: { flex: 1, backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden', ...shadow },
   imageWrap: { aspectRatio: 1, backgroundColor: colors.muted },
   image: { width: '100%', height: '100%' },
@@ -82,5 +85,5 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.card,
   },
-  countText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 13, color: colors.espresso },
-});
+  countText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 13, color: colors.onSecondary },
+}));

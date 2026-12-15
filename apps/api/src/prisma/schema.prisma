@@ -26,9 +26,21 @@ model Business {
   ownerId             String   @unique @map("owner_id") @db.Uuid
   name                String
   phone               String
+  /// Food licence (FSSAI) number for receipts; null or empty = not printed
+  foodLicense         String?  @map("food_license")
   logoPath            String?  @map("logo_path")
   currency            String   @default("INR")
   printReceipts       Boolean  @default(false) @map("print_receipts")
+  /// Off = every API request from this business is refused (set by the admin, never by the app)
+  isActive            Boolean  @default(true) @map("is_active")
+  /// Requests are refused from this moment on; null = no end date
+  activeUntil         DateTime? @map("active_until") @db.Timestamptz(3)
+  /// Owner starts and ends each trading day; stock changes are refused while no session is open
+  sessionsEnabled     Boolean  @default(false) @map("sessions_enabled")
+  /// Ending a session sets every leftover item to 0 (recorded as `clear` movements)
+  clearLeftovers      Boolean  @default(false) @map("clear_leftovers")
+  /// App colors { primary, secondary, dark, background, text }; null = the default Café look
+  theme               Json?
   maxCategories       Int      @default(20) @map("max_categories")
   maxItemsPerCategory Int      @default(50) @map("max_items_per_category")
   createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -38,6 +50,7 @@ model Business {
   items      Item[]
   movements  StockMovement[]
   bills      Bill[]
+  sessions   DaySession[]
 
   @@map("businesses")
 }
@@ -80,7 +93,8 @@ model Item {
   business  Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
   /// Composite key: an item can only point at a category of its own business
   category  Category        @relation(fields: [categoryId, businessId], references: [id, businessId], onDelete: Cascade)
-  movements StockMovement[]
+  movements    StockMovement[]
+  sessionItems DaySessionItem[]
 
   @@unique([categoryId, nameKey], map: "items_active_name_key", where: raw("archived_at IS NULL"))
   @@index([businessId, categoryId])
@@ -91,6 +105,8 @@ enum MovementType {
   sale
   restock
   adjustment
+  /// Leftover stock set to 0 when a session ended
+  clear
 
   @@map("movement_type")
 }
@@ -137,4 +153,44 @@ model Bill {
 
   @@unique([businessId, number])
   @@map("bills")
+}
+
+/// A trading day, started and ended by the owner when daily sessions are on.
+/// At most one open session per business (partial unique index: closed_at IS NULL).
+model DaySession {
+  id               String    @id @default(uuid()) @db.Uuid
+  businessId       String    @map("business_id") @db.Uuid
+  openedAt         DateTime  @default(now()) @map("opened_at") @db.Timestamptz(3)
+  /// null while the session is open
+  closedAt         DateTime? @map("closed_at") @db.Timestamptz(3)
+  /// Leftovers were set to 0 when this session ended
+  leftoversCleared Boolean   @default(false) @map("leftovers_cleared")
+
+  business Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  items    DaySessionItem[]
+
+  @@unique([businessId], map: "day_sessions_one_open", where: raw("closed_at IS NULL"))
+  @@index([businessId, openedAt(sort: Desc)])
+  @@map("day_sessions")
+}
+
+/// Every item's stock when its session ended. Name and price are copied so later edits do not rewrite history.
+model DaySessionItem {
+  sessionId String  @map("session_id") @db.Uuid
+  itemId    String  @map("item_id") @db.Uuid
+  name      String
+  price     Decimal @db.Decimal(10, 2)
+  sold      Int
+  restocked Int
+  /// Net count corrections during the session
+  adjusted  Int
+  /// Stock when the session ended, before any clearing; 0 = sold out
+  stockLeft Int     @map("stock_left")
+
+  session DaySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  item    Item       @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, itemId])
+  @@index([itemId])
+  @@map("day_session_items")
 }

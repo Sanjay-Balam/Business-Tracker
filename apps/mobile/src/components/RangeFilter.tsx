@@ -3,14 +3,16 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type DateRange, formatSpan, PRESETS, presetRange } from '@/lib/date-range';
-import { colors, fonts, radius, space } from '@/theme';
+import { fonts, radius, space } from '@/theme';
 import { RangeCalendar } from './RangeCalendar';
 import { Text } from './Text';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type Props = { value: DateRange; onChange: (range: DateRange) => void };
 
 /** Quick date presets plus a "Custom" chip that opens a calendar sheet. */
 export function RangeFilter({ value, onChange }: Props) {
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const custom = value.preset === 'custom';
@@ -48,6 +50,8 @@ export function RangeFilter({ value, onChange }: Props) {
 }
 
 function Chip({ label, active, icon, onPress }: { label: string; active: boolean; icon?: 'calendar-outline'; onPress: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
@@ -55,13 +59,13 @@ function Chip({ label, active, icon, onPress }: { label: string; active: boolean
       accessibilityState={{ selected: active }}
       style={({ pressed }) => [styles.chip, active && styles.chipActive, pressed && { opacity: 0.8 }]}
     >
-      {icon && <Ionicons name={icon} size={16} color={active ? colors.white : colors.primary} />}
+      {icon && <Ionicons name={icon} size={16} color={active ? colors.onPrimary : colors.primary} />}
       <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   // Bleed to the screen edges so chips scroll under the list padding instead of being cut off.
   scroll: { marginHorizontal: -space(5) },
   row: { gap: space(2), paddingHorizontal: space(5) },
@@ -78,8 +82,8 @@ const styles = StyleSheet.create({
   },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontFamily: fonts.medium, fontSize: 14, color: colors.text },
-  chipTextActive: { color: colors.white, fontFamily: fonts.semibold },
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(43,29,20,0.45)' },
+  chipTextActive: { color: colors.onPrimary, fontFamily: fonts.semibold },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: `${colors.espresso}73` },
   sheet: {
     backgroundColor: colors.bg,
     borderTopLeftRadius: radius.xl,
@@ -89,4 +93,4 @@ const styles = StyleSheet.create({
   },
   handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border, marginBottom: space(3) },
   title: { marginBottom: space(3) },
-});
+}));

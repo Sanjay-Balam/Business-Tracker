@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet } from 'react-native';
-import { colors, fonts, radius } from '@/theme';
+import { Pressable } from 'react-native';
+import { fonts, radius } from '@/theme';
 import type { IconName } from './IconButton';
 import { Text } from './Text';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type Props = {
   icon: IconName;
@@ -13,7 +14,10 @@ type Props = {
   onPress?: () => void;
 };
 
-export function StatCard({ icon, value, label, tint = colors.primary, selected, onPress }: Props) {
+export function StatCard({ icon, value, label, tint: tintProp, selected, onPress }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
+  const tint = tintProp ?? colors.primary;
   return (
     <Pressable
       onPress={onPress}
@@ -32,7 +36,7 @@ export function StatCard({ icon, value, label, tint = colors.primary, selected, 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     flex: 1,
     gap: 4,
@@ -43,4 +47,4 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   value: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.text },
-});
+}));

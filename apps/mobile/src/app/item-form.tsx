@@ -16,7 +16,8 @@ import { FormField } from '@/components/TextField';
 import { ApiError, errorMessage } from '@/lib/api';
 import { parsePrice } from '@/lib/format';
 import { useCategories, useItems, useSaveItem } from '@/lib/queries';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
+import { useColors } from '@/lib/theme';
 
 // Text inputs hold strings; they become numbers on submit, and the API re-validates with itemInputSchema.
 const wholeNumber = z.string().trim().regex(/^\d{1,6}$/, 'Enter a whole number');
@@ -31,6 +32,7 @@ type Values = z.infer<typeof formSchema>;
 
 /** Create an item (optionally inside `categoryId`), or edit one when `id` is given. */
 export default function ItemForm() {
+  const colors = useColors();
   const { id, categoryId } = useLocalSearchParams<{ id?: string; categoryId?: string }>();
   const categories = useCategories();
   const items = useItems();
@@ -114,7 +116,7 @@ export default function ItemForm() {
       <FormField control={control} name="name" label="Item name" placeholder="e.g. Biscoff Cheesecake" autoCapitalize="words" />
       <FormField control={control} name="price" label="Selling price (₹)" icon="pricetag-outline" placeholder="250" keyboardType="decimal-pad" />
       {id ? (
-        <Text variant="caption">To change the stock count, use Sell, Add stock or Set exact count on the item page.</Text>
+        <Text variant="caption">To add stock, use Add stock on the item page.</Text>
       ) : (
         <FormField control={control} name="stock" label="How many do you have now?" icon="cube-outline" placeholder="0" keyboardType="number-pad" />
       )}

@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { useForm } from 'react-hook-form';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { z } from 'zod';
 import { Button } from '@/components/Button';
 import { Header } from '@/components/Header';
@@ -10,7 +10,8 @@ import { Text } from '@/components/Text';
 import { FormField } from '@/components/TextField';
 import { authErrorMessage } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { colors, fonts, space } from '@/theme';
+import { fonts, space } from '@/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const schema = z.object({
   email: z.email('Enter a valid email'),
@@ -19,6 +20,8 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 export default function SignIn() {
+  const styles = useStyles();
+  const colors = useColors();
   const { control, handleSubmit, setError, formState } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { email: '', password: '' },
@@ -83,10 +86,10 @@ export default function SignIn() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   intro: { gap: space(2) },
   form: { gap: space(4) },
   forgot: { alignSelf: 'flex-end' },
   link: { fontFamily: fonts.semibold, color: colors.primary },
   switch: { alignItems: 'center', marginTop: 'auto' },
-});
+}));

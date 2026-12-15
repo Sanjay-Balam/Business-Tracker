@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
@@ -10,9 +10,12 @@ import { Bone, Busy } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { stockLevel } from '@/lib/format';
 import { useCategories, useItems, useMe, useRefresh } from '@/lib/queries';
-import { colors, fonts, radius, shadow, space } from '@/theme';
+import { fonts, radius, shadow, space } from '@/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 export default function Categories() {
+  const styles = useStyles();
+  const colors = useColors();
   const me = useMe();
   const categories = useCategories();
   const items = useItems();
@@ -142,7 +145,7 @@ export default function Categories() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   fill: { flex: 1, backgroundColor: colors.bg },
   content: { padding: space(5), gap: space(3), paddingBottom: space(10) },
   header: { gap: space(3), marginBottom: space(2) },
@@ -164,4 +167,4 @@ const styles = StyleSheet.create({
   thumbEmpty: { backgroundColor: colors.muted, alignItems: 'center', justifyContent: 'center' },
   rowBody: { flex: 1, gap: 4 },
   name: { fontFamily: fonts.displaySemi, fontSize: 18, color: colors.text },
-});
+}));

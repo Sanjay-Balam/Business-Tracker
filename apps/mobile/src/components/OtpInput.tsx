@@ -1,12 +1,14 @@
 import { useRef, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { colors, fonts, radius } from '@/theme';
+import { Pressable, TextInput, View } from 'react-native';
+import { fonts, radius } from '@/theme';
 import { Text } from './Text';
+import { makeStyles } from '@/lib/theme';
 
 type Props = { value: string; onChange: (code: string) => void; length?: number; error?: boolean };
 
 /** Boxes for an email code; one hidden input underneath so paste and SMS/email autofill work. */
 export function OtpInput({ value, onChange, length = 6, error }: Props) {
+  const styles = useStyles();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   return (
     <Pressable onPress={() => input.current?.focus()} accessibilityLabel={`${length}-digit code`} style={styles.row}>
@@ -33,7 +35,7 @@ export function OtpInput({ value, onChange, length = 6, error }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   box: {
     flex: 1,
@@ -50,4 +52,4 @@ const styles = StyleSheet.create({
   error: { borderColor: colors.danger },
   digit: { fontFamily: fonts.display, fontSize: 26, color: colors.text },
   hidden: { position: 'absolute', opacity: 0, width: 1, height: 1 },
-});
+}));

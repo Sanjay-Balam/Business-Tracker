@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BillBar } from '@/components/BillBar';
 import { Button } from '@/components/Button';
@@ -12,9 +12,11 @@ import { Bone, Busy, ItemGridSkeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { errorMessage } from '@/lib/api';
 import { useCategories, useDeleteCategory, useItems, useMe, useRefresh } from '@/lib/queries';
-import { colors, radius, space } from '@/theme';
+import { radius, space } from '@/theme';
+import { makeStyles } from '@/lib/theme';
 
 export default function CategoryDetail() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const me = useMe();
   const categories = useCategories();
@@ -135,7 +137,7 @@ export default function CategoryDetail() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   fill: { flex: 1, backgroundColor: colors.bg },
   pad: { padding: space(5) },
   header: { gap: space(4), marginBottom: space(1) },
@@ -143,4 +145,4 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'flex-end' },
   titleText: { flex: 1, gap: space(1) },
   bill: { paddingHorizontal: space(5), paddingTop: space(2) },
-});
+}));

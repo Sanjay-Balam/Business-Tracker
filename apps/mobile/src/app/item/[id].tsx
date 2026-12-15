@@ -1,26 +1,34 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import type { Movement } from '@bt/shared';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BillBar } from '@/components/BillBar';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { Header } from '@/components/Header';
 import { IconButton } from '@/components/IconButton';
+import { LoadMore, loadNext } from '@/components/LoadMore';
 import { MovementRow } from '@/components/MovementRow';
+import { MovementSheet } from '@/components/MovementSheet';
 import { Bone, Busy, RowsSkeleton } from '@/components/Skeleton';
 import { StockBadge } from '@/components/StockBadge';
 import { Text } from '@/components/Text';
 import { errorMessage } from '@/lib/api';
 import { useAddToBill, useCart } from '@/lib/cart';
+import { useSessionGate } from '@/lib/session-gate';
 import { money } from '@/lib/format';
 import { useCategories, useDeleteItem, useItems, useMe, useMovements } from '@/lib/queries';
-import { colors, fonts, radius, shadow, space } from '@/theme';
+import { fonts, radius, shadow, space } from '@/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 const HERO = 340;
 
 export default function ItemDetail() {
+  const styles = useStyles();
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const me = useMe();
@@ -30,6 +38,8 @@ export default function ItemDetail() {
   const remove = useDeleteItem();
   const cart = useCart();
   const addToBill = useAddToBill();
+  const gate = useSessionGate();
+  const [selected, setSelected] = useState<Movement | null>(null);
 
   if (items.isPending) {
     return (
@@ -66,10 +76,9 @@ export default function ItemDetail() {
 
   const category = categories.data?.find((c) => c.id === item.categoryId);
   const currency = me.data?.currency;
-  const recent = history.data?.pages[0]?.movements.slice(0, 10) ?? [];
+  const recent = history.data?.pages.flatMap((p) => p.movements) ?? [];
   const inBill = cart.lines.find((l) => l.itemId === item.id)?.quantity ?? 0;
-  const openStock = (type: 'restock' | 'adjustment') =>
-    router.push({ pathname: '/stock', params: { itemId: item.id, type } });
+  const openStock = () => gate(() => router.push({ pathname: '/stock', params: { itemId: item.id } }));
 
   const confirmDelete = () =>
     Alert.alert(`Delete ${item.name}?`, 'It will be removed from your menu. Its past sales stay in your activity history.', [
@@ -94,6 +103,11 @@ export default function ItemDetail() {
       <ScrollView
         contentContainerStyle={{ paddingBottom: insets.bottom + (cart.lines.length ? 180 : 110) }}
         showsVerticalScrollIndicator={false}
+        // ScrollView has no onEndReached: load the next 10 once within 400 px of the bottom.
+        onScroll={({ nativeEvent: { layoutMeasurement, contentOffset, contentSize } }) => {
+          if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 400) loadNext(history);
+        }}
+        scrollEventThrottle={200}
       >
         {item.imageUrl ? (
           <Image source={item.imageUrl} style={styles.hero} contentFit="cover" transition={200} />
@@ -121,7 +135,6 @@ export default function ItemDetail() {
               </View>
             </View>
             <Text variant="caption">Low-stock alert at {item.lowStockThreshold}</Text>
-            <Button title="Set exact count" icon="create-outline" variant="ghost" onPress={() => openStock('adjustment')} />
           </View>
 
           <Text variant="heading">Recent activity</Text>
@@ -130,8 +143,9 @@ export default function ItemDetail() {
           ) : recent.length ? (
             <View>
               {recent.map((m) => (
-                <MovementRow key={m.id} movement={m} currency={currency} showItem={false} />
+                <MovementRow key={m.id} movement={m} currency={currency} showItem={false} onPress={() => setSelected(m)} />
               ))}
+              <LoadMore query={history} endText="That's all the activity for this item" />
             </View>
           ) : (
             <Text color={colors.textMuted}>No sales or restocks yet.</Text>
@@ -155,7 +169,7 @@ export default function ItemDetail() {
       <View style={[styles.actions, { paddingBottom: insets.bottom + space(3) }]}>
         <BillBar />
         <View style={styles.actionRow}>
-          <Button title="Add stock" icon="add" variant="secondary" onPress={() => openStock('restock')} style={styles.action} />
+          <Button title="Add stock" icon="add" variant="secondary" onPress={openStock} style={styles.action} />
           <Button
             title={item.stock === 0 ? 'Sold out' : inBill ? `Add to bill (${inBill})` : 'Add to bill'}
             icon="receipt-outline"
@@ -165,11 +179,13 @@ export default function ItemDetail() {
           />
         </View>
       </View>
+
+      <MovementSheet movement={selected} currency={currency} onClose={() => setSelected(null)} showItemLink={false} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   fill: { flex: 1, backgroundColor: colors.bg },
   stockSkeleton: { marginVertical: space(2) },
   pad: { padding: space(5) },
@@ -213,4 +229,4 @@ const styles = StyleSheet.create({
   },
   actionRow: { flexDirection: 'row', gap: space(3) },
   action: { flex: 1 },
-});
+}));

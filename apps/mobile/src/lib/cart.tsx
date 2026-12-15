@@ -4,6 +4,7 @@ import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 import { Alert } from 'react-native';
 import { useAuth } from './auth';
 import { useItems } from './queries';
+import { useSessionGate } from './session-gate';
 
 type Line = { itemId: string; quantity: number };
 
@@ -75,12 +76,14 @@ export function useBill() {
 /** Tap handler for the "add to bill" buttons: a tick when added, a warning when the bill already holds all stock. */
 export function useAddToBill() {
   const cart = useCart();
-  return (item: Item) => {
-    if (cart.add(item)) {
-      void Haptics.selectionAsync();
-      return;
-    }
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    Alert.alert('No more in stock', `All ${item.stock} ${item.name} are already in the bill.`);
-  };
+  const gate = useSessionGate();
+  return (item: Item) =>
+    gate(() => {
+      if (cart.add(item)) {
+        void Haptics.selectionAsync();
+        return;
+      }
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      Alert.alert('No more in stock', `All ${item.stock} ${item.name} are already in the bill.`);
+    });
 }

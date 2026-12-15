@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, View } from 'react-native';
-import { colors, space } from '@/theme';
+import { View } from 'react-native';
+import { space } from '@/theme';
 import { Button } from './Button';
 import type { IconName } from './IconButton';
 import { Text } from './Text';
+import { makeStyles, useColors } from '@/lib/theme';
 
 type Props = {
   icon: IconName;
@@ -15,6 +16,8 @@ type Props = {
 };
 
 export function EmptyState({ icon, title, message, actionLabel, actionIcon = 'add', onAction }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.wrap}>
       <View style={styles.circle}>
@@ -31,7 +34,7 @@ export function EmptyState({ icon, title, message, actionLabel, actionIcon = 'ad
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { alignItems: 'center', gap: space(3), paddingVertical: space(10), paddingHorizontal: space(4) },
   circle: {
     width: 72,
@@ -43,4 +46,4 @@ const styles = StyleSheet.create({
   },
   center: { textAlign: 'center' },
   button: { marginTop: space(2), alignSelf: 'stretch' },
-});
+}));

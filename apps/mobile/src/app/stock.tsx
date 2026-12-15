@@ -1,37 +1,31 @@
-import type { MovementType } from '@bt/shared';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { QuantityStepper } from '@/components/QuantityStepper';
 import { Text } from '@/components/Text';
+import { MAX_RESTOCK } from '@bt/shared';
 import { errorMessage } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useItems, useMe, useStockChange } from '@/lib/queries';
-import { colors, fonts, radius, space } from '@/theme';
+import { fonts, radius, space } from '@/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
-type StockType = Exclude<MovementType, 'sale'>;
-
-// Selling goes through the bill (checkout), so a sale is always recorded with its payment.
-const TABS: { type: StockType; label: string }[] = [
-  { type: 'restock', label: 'Add stock' },
-  { type: 'adjustment', label: 'Set count' },
-];
-
-/** Bottom sheet: restock, or correct the count of one item. */
+/** Bottom sheet: add stock to one item. Selling goes through the bill (checkout), so a sale is always recorded with its payment. */
 export default function StockSheet() {
-  const { itemId, type: initialType } = useLocalSearchParams<{ itemId: string; type?: StockType }>();
+  const styles = useStyles();
+  const colors = useColors();
+  const { itemId } = useLocalSearchParams<{ itemId: string }>();
   const insets = useSafeAreaInsets();
   const me = useMe();
   const items = useItems();
   const change = useStockChange();
   const item = items.data?.find((i) => i.id === itemId);
 
-  const [type, setType] = useState<StockType>(initialType === 'adjustment' ? 'adjustment' : 'restock');
-  const [qty, setQty] = useState(type === 'adjustment' ? (item?.stock ?? 0) : 1);
+  const [qty, setQty] = useState(1);
 
   if (!item) {
     return (
@@ -42,18 +36,10 @@ export default function StockSheet() {
   }
 
   const currency = me.data?.currency;
-  const choose = (next: StockType) => {
-    setType(next);
-    setQty(next === 'adjustment' ? item.stock : 1);
-    change.reset();
-  };
-
-  const unchanged = type === 'adjustment' && qty === item.stock;
-  const delta = qty - item.stock;
 
   const submit = async () => {
     try {
-      await change.mutateAsync({ id: item.id, input: { type, quantity: qty } });
+      await change.mutateAsync({ id: item.id, input: { type: 'restock', quantity: qty } });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
     } catch {
@@ -75,30 +61,12 @@ export default function StockSheet() {
         </View>
       </View>
 
-      <View style={styles.tabs} accessibilityRole="tablist">
-        {TABS.map((t) => (
-          <Pressable
-            key={t.type}
-            onPress={() => choose(t.type)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: type === t.type }}
-            style={[styles.tab, type === t.type && styles.tabOn]}
-          >
-            <Text style={[styles.tabText, type === t.type && styles.tabTextOn]}>{t.label}</Text>
-          </Pressable>
-        ))}
-      </View>
-
-      <QuantityStepper
-        value={qty}
-        onChange={setQty}
-        min={type === 'adjustment' ? 0 : 1}
-        label={type === 'adjustment' ? 'exact count' : 'quantity'}
-      />
+      <Text variant="heading" style={styles.title}>
+        How many are you adding?
+      </Text>
+      <QuantityStepper value={qty} onChange={setQty} min={1} max={MAX_RESTOCK} label="quantity to add" />
       <Text style={styles.note}>
-        {type === 'restock'
-          ? `New stock: ${item.stock + qty}`
-          : `Counted your shelf? Set the exact number. Change: ${delta > 0 ? '+' : ''}${delta}`}
+        {qty > 0 ? `New stock: ${item.stock + qty}` : 'Type a number'} · up to {MAX_RESTOCK} at a time
       </Text>
 
       {change.error ? (
@@ -108,24 +76,20 @@ export default function StockSheet() {
       ) : null}
 
       <Button
-        title={type === 'restock' ? `Add ${qty}` : `Set to ${qty}`}
+        title={qty > 0 ? `Add ${qty}` : 'Add'}
         onPress={submit}
         loading={change.isPending}
-        disabled={unchanged}
+        disabled={qty < 1}
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   sheet: { padding: space(5), paddingTop: space(6), gap: space(5), backgroundColor: colors.surface },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
   thumb: { width: 52, height: 52, borderRadius: radius.md, backgroundColor: colors.muted },
   itemText: { flex: 1, gap: 2 },
-  tabs: { flexDirection: 'row', padding: 4, borderRadius: radius.pill, backgroundColor: colors.muted },
-  tab: { flex: 1, paddingVertical: 10, borderRadius: radius.pill, alignItems: 'center' },
-  tabOn: { backgroundColor: colors.card },
-  tabText: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted },
-  tabTextOn: { fontFamily: fonts.semibold, color: colors.text },
+  title: { textAlign: 'center' },
   note: { textAlign: 'center', fontFamily: fonts.medium, color: colors.textMuted },
-});
+}));

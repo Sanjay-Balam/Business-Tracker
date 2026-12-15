@@ -40,7 +40,7 @@ const spread = (left: string, right: string, width: number) =>
     : [...wrap(left, width), ' '.repeat(Math.max(0, width - right.length)) + right];
 
 /** The receipt as plain lines: business, bill number and time, items, total, payment. */
-export function receiptLines(bill: Bill, business: Pick<Business, 'name' | 'phone' | 'currency'>, paper: PaperWidth): Line[] {
+export function receiptLines(bill: Bill, business: Pick<Business, 'name' | 'phone' | 'foodLicense' | 'currency'>, paper: PaperWidth): Line[] {
   const width = COLUMNS[paper];
   const cur = business.currency === 'INR' ? 'Rs.' : `${business.currency} `;
   const amount = (n: number) => n.toFixed(2);
@@ -51,6 +51,7 @@ export function receiptLines(bill: Bill, business: Pick<Business, 'name' | 'phon
     // Double-size text: half as many characters fit on a line.
     ...wrap(toAscii(business.name), width / 2).map((text) => ({ text, center: true, bold: true, big: true })),
     { text: toAscii(business.phone), center: true },
+    ...(business.foodLicense ? wrap(toAscii(`FSSAI Lic. No. ${business.foodLicense}`), width).map((text) => ({ text, center: true })) : []),
     rule,
     ...row(`Bill #${bill.number}`, format(parseISO(bill.createdAt), 'd MMM yyyy, h:mm a')),
     rule,

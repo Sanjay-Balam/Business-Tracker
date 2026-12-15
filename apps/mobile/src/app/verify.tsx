@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { z } from 'zod';
 import { Button } from '@/components/Button';
 import { Header } from '@/components/Header';
@@ -12,7 +12,8 @@ import { Text } from '@/components/Text';
 import { FormField } from '@/components/TextField';
 import { authErrorMessage, uploadSignUpLogo, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { colors, fonts, space } from '@/theme';
+import { fonts, space } from '@/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 
 // Supabase's default email code length; keep "Email OTP Length" at 6 in the dashboard.
 const CODE_LENGTH = 6;
@@ -36,6 +37,8 @@ export default function Verify() {
 }
 
 function VerifyForm({ email, type, logoUri }: VerifyParams) {
+  const styles = useStyles();
+  const colors = useColors();
   const { setHold } = useAuth();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string>();
@@ -151,10 +154,10 @@ function VerifyForm({ email, type, logoUri }: VerifyParams) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   intro: { gap: space(2) },
   form: { gap: space(4) },
   strong: { fontFamily: fonts.semibold, color: colors.text },
   resend: { alignItems: 'center' },
   link: { fontFamily: fonts.semibold, color: colors.primary },
-});
+}));
